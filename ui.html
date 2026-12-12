@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#102420">
+<title>Cicha Grań — Wielka Turnia</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42'%3E%3Crect width='42' height='42' rx='10' fill='%231d3432'/%3E%3Cpath d='M4 31L20 9L38 31H4' fill='%23ffcb7a'/%3E%3C/svg%3E">
+<style>/*STYLE*/</style>
+</head>
+<body data-mode="loading">
+<canvas id="view" aria-label="Widok 3D z perspektywy wędrowca"></canvas>
+<svg id="icons" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 010 8m3-11a10 10 0 010 14"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6l-6 6"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
+<symbol id="i-phones" viewBox="0 0 24 24"><path d="M3 16v-4a9 9 0 0118 0v4M3 14q0-2 2-2h2v8H5q-2 0-2-2zM21 14q0-2-2-2h-2v8h2q2 0 2-2z"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="2.5"/><path d="M5 9h.1m3.3 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M5 12h.1m3.3 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M8 15.4h8"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+<symbol id="i-map" viewBox="0 0 24 24"><path d="M2 5l7-2 6 2 7-2v16l-7 2-6-2-7 2zM9 3v16m6 2V5"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M5 19V5q0-2 2-2h12v14H7a2 2 0 000 4h12v-4M9 7h6M9 10h4"/></symbol>
+<symbol id="i-peak" viewBox="0 0 24 24"><path d="M1 20L11 4l5 8 2-3 5 11H1m6-9 3 1 1-2 2 2 2-1"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3.2"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4q1 0 1 1v11q0 1-1 1H3q-1 0-1-1V8q0-1 1-1z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="i-bin" viewBox="0 0 24 24"><path d="M2 15L5 6q.4-2 4-1l1 11m4 0 1-11q4-1 4 1l3 9M10 11h4"/><circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/></symbol>
+<symbol id="i-paw" viewBox="0 0 24 24"><ellipse cx="4.3" cy="10" rx="1.65" ry="2.52"/><ellipse cx="9.3" cy="6" rx="1.65" ry="2.52"/><ellipse cx="15.1" cy="6" rx="1.65" ry="2.52"/><ellipse cx="19.9" cy="10" rx="1.65" ry="2.52"/><path d="M6 17q6-12 12 0c2 6-4 3-6 3s-8 3-6-3z"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 0116 0c0 5-8 13-8 13z"/><circle cx="12" cy="9" r="2.6"/></symbol>
+<symbol id="i-go" viewBox="0 0 24 24"><path d="M12 21V3M5 10l7-7 7 7M4 21l8-8 8 8"/></symbol>
+<symbol id="i-logo" viewBox="0 0 132 56">
+ <circle stroke="none" fill="#ffc375" cx="85" cy="19" r="11"/>
+ <path d="M3 46h20l17-19 6 4L66 5l27 34 8-9 13 16h15M25 46l15-11-3 10m11-8 16-21-3 13 6-3 16 17m3 4H49m7 5h19M93 39l-2 4" stroke-width="2.15"/>
+</symbol>
+</defs></svg>
+<div id="shade"></div>
+<div id="title">
+ <div class="branding">
+ <svg class="logo"><use href="#i-logo"/></svg>
+ <h1>Cicha Grań</h1>
+ <div class="strap">Znad Modrego Stawu na szczyt Wielkiej Turni</div>
+ </div>
+ <div class="actions">
+ <button class="main" id="start">Wyrusz na szlak <svg><use href="#i-next"/></svg></button>
+ <button class="plain" id="fresh" hidden>Nowa wyprawa</button>
+ <div class="mini"><button class="plain" data-to="controls"><svg><use href="#i-key"/></svg>Sterowanie</button><button class="plain" data-to="options"><svg><use href="#i-settings"/></svg>Ustawienia</button></div>
+ </div>
+</div>
+<div id="tools"><button id="audio" class="round" title="Dźwięk" aria-label="Dźwięk"><svg><use href="#i-sound"/></svg></button><button id="full" class="round" title="Pełny ekran" aria-label="Pełny ekran"><svg><use href="#i-full"/></svg></button></div>
+<div id="phones"><svg><use href="#i-phones"/></svg>Załóż słuchawki, by usłyszeć całą dolinę</div>
+<div id="summit"><span></span><b>Wielka Turnia</b><small>2148 m n.p.m.</small></div>
+<div id="binocular"></div>
+<div id="hud">
+ <div id="nav"><canvas width="820" height="124" id="compass"></canvas><div id="gps"></div></div>
+ <div id="stats">
+ <div id="alt"><svg><use href="#i-peak"/></svg><strong id="height">1879</strong><small>m n.p.m.</small></div>
+ <div id="progress"><div></div></div>
+ <div id="place"></div>
+ </div>
+ <div id="shortcuts">
+ <button id="snap"><kbd>C</kbd>Zdjęcie</button><button data-to="map"><kbd>M</kbd>Mapa</button><button data-to="book"><kbd>J</kbd>Dziennik</button><button data-to="pause"><kbd>Esc</kbd>Menu</button>
+ </div>
+ <div id="dot"></div>
+<button id="lamp" aria-label="Latarka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 17l8-8 1-4 2-2 7 7-2 2-4 1-8 8zM11 9l4 4M17 3l1-2m2 3 2-2m-1 5 2-1"/></svg><span>L · Latarka</span></button>
+<div id="optic"><button id="less" aria-label="Oddal">−</button><b id="power"></b><button id="more" aria-label="Przybliż">+</button></div>
+ <div id="energy" hidden><label>Wytrzymałość</label><div><i></i></div></div>
+ <div id="tip"></div><div id="toast" role="status"></div>
+ <section id="touch">
+ <div id="stick"><div id="knob"></div></div>
+ <div id="toptouch"><button class="round" data-to="map" aria-label="Mapa"><svg><use href="#i-map"/></svg></button><button class="round" data-to="book" aria-label="Dziennik"><svg><use href="#i-book"/></svg></button><button class="round" data-to="pause" aria-label="Pauza"><svg><use href="#i-pause"/></svg></button></div>
+ <button class="round" id="grip" aria-label="Wspinaczka lub bieg"><svg><use href="#i-go"/></svg></button>
+ <button class="round" id="binos" aria-label="Lornetka"><svg><use href="#i-bin"/></svg></button>
+ <button class="round" id="shoot" aria-label="Zrób zdjęcie"><svg><use href="#i-camera"/></svg></button>
+ <button id="rest" hidden>Odpocznij</button>
+ </section>
+</div>
+<div id="flash"></div>
+<div id="modal" hidden><section id="pane" role="dialog" aria-modal="true" aria-labelledby="heading">
+ <button class="round" id="back" aria-label="Wróć"><svg><use href="#i-x"/></svg></button>
+ <div id="eyebrow">Cicha Grań</div><h2 id="heading"></h2>
+ <div id="content"></div>
+</section></div>
+<div id="loading"><svg class="logo"><use href="#i-logo"/></svg><strong>Cicha Grań</strong><div id="status">Przygotowywanie doliny…</div><noscript>Włącz JavaScript w przeglądarce.</noscript></div>
+<script>/*CODE*/</script>
+</body></html>
