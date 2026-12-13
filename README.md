@@ -77,7 +77,7 @@ Postęp, ustawienia i do ośmiu zdjęć są przechowywane lokalnie przez przegl�
 
 ## Budowanie ze źródeł
 
-W katalogu z plikiem `package.json` uruchom poniższe polecenia. Projekt sprawdzono w Node.js 22.24 i npm 10. Pierwsze pobranie zależności może wymagać internetu.
+Użyj Node.js 22 i npm 10. W katalogu z plikiem `package.json` zainstaluj wersje zależności zapisane w `package-lock.json`, zbuduj grę i sprawdź zgodność pliku gry ze źródłami. Pierwsze pobranie zależności może wymagać internetu.
 
 ```sh
 npm ci
@@ -85,9 +85,29 @@ npm run build
 npm run check
 ```
 
-Budowanie aktualizuje główny `index.html`. Plik zawiera kod, modele wieży i wyposażenia jaskini, kroje pisma i licencje. Zmiany wprowadzaj w źródłach, ponieważ następne budowanie nadpisze ręczną edycję gotowego pliku.
+Polecenie `npm run build` generuje jeden plik `index.html` z kodem, stylami, modelami, krojami pisma i licencjami. Edytuj źródła, ponieważ kolejne budowanie zastąpi ręczne zmiany w HTML. Po zmianach wpływających na grę dołącz odświeżony `index.html` do tego samego commita co źródła.
+
+### Tryb deweloperski
+
+Po zainstalowaniu zależności uruchom serwer podglądu w katalogu projektu.
+
+```sh
+npm run dev
+```
+
+Otwórz [lokalny podgląd](http://127.0.0.1:5173/) po komunikacie o gotowości. Serwer nasłuchuje tylko na tym komputerze. Po zmianach w importowanych modułach, siatkach `.mesh`, szablonie HTML lub arkuszu CSS esbuild przebuduje podgląd w pamięci. Odśwież stronę, żeby zobaczyć efekt. Błędy kompilacji pojawią się w terminalu. Zatrzymaj serwer klawiszami Ctrl+C.
+
+Podgląd pozostawia główny `index.html` bez zmian. Przed zatwierdzeniem zmian w grze wykonaj `npm run build` i `npm run check`.
+
+### Testy i publikacja
 
 `npm test` symuluje obie trasy do flagi, cztery boczne szlaki, przejście z kompasem, wejście do schroniska, prowadzenie na wieży oraz swobodne wejście i zejście. Sprawdza dojście do groty, obie odnogi, boczną sztolnię oraz przejście między Kamiennymi Wrotami a Siklawą w obie strony. Kontroluje też zgodność stopni z wyeksportowanym modelem, spadki ścieżek, kierunek przepływu wody, pływanie pod mostem i ciągłość ruchu nieba. Testy działają bez GPU. `npm run check` wykonuje te testy i sprawdza aktualność pliku gry.
+
+[CI](.github/workflows/ci.yml) uruchamia `npm ci` i `npm run check` na Node.js 22 dla zdarzeń `push` i `pull_request`. Jeśli zatwierdzony HTML jest nieaktualny, kontrola zakończy się błędem.
+
+Aby włączyć publikację, w ustawieniach repozytorium na GitHubie wybierz **Settings → Pages → Build and deployment → Source → GitHub Actions**. Po udanym CI dla najnowszego commita wysłanego na `main` [workflow Pages](.github/workflows/pages.yml) publikuje wyłącznie sprawdzony `index.html`. Pull requesty nie uruchamiają wdrożenia. Adres strony znajdziesz w środowisku `github-pages`.
+
+Historię zmian znajdziesz w [CHANGELOG.md](CHANGELOG.md).
 
 ## Struktura projektu
 
@@ -97,7 +117,7 @@ Budowanie aktualizuje główny `index.html`. Plik zawiera kod, modele wieży i w
 - `src/render/` zawiera czytnik modeli z Blendera, materiały, cienie, odbicia, pogodę i narzędzia łączenia geometrii.
 - `src/scene/` zawiera modele świata, zwierzęta, tabliczki, biwak oraz wnętrze groty.
 - `src/ui/` zawiera mapy doliny i jaskini, szablon i style interfejsu.
-- `tools/build.cjs` buduje grę. Testy znajdują się w `tests/`.
+- `tools/build.cjs` buduje grę, a `tools/dev.cjs` uruchamia lokalny podgląd. Testy znajdują się w `tests/`.
 - `media/` zawiera ujęcia z gry.
 
 ## Film z gry
