@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node tools/build.cjs",
+    "dev": "node tools/dev.cjs",
     "test": "node tests/routecheck.cjs",
     "check": "npm test && node tools/build.cjs --check"
   },
