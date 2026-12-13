@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { directions, skyClock, targetAngle, isNight, restUntil } from '../src/world/sky.js'
-import { streamBed } from '../src/world/flow.js'
-import { ground, paths, riverX, creekX } from '../src/world/terrain.js'
+import { waterMesh } from '../src/render/water-mesh.js'
+import { currentAt, outletStart, outletWeight, streamBed } from '../src/world/flow.js'
+import { ground, paths, riverX, riverW, creekX } from '../src/world/terrain.js'
 import { tower, towerFloor, towerStep, platform } from '../src/world/tower.js'
 import { lookout } from '../src/scene/tower.js'
 
@@ -29,7 +30,53 @@ function terrainChecks() {
   assert.ok(grade < 0.69 && bank < 0.26)
 }
 
+function outletChecks() {
+  const bytes = readFileSync(new URL('../src/scene/valley.mesh', import.meta.url))
+  const mesh = waterMesh(new Uint8Array(bytes))
+  const { position, channel } = mesh.attributes
+  // Each edge of the old join must belong to one triangle on either side.
+  // Coincident vertices in two disconnected meshes would fail this check.
+  const row = new Map(),
+    edges = new Map()
+  for (let i = 0; i < position.count; i++) {
+    const z = position.getZ(i),
+      x = position.getX(i)
+    if (z !== 80 || Math.abs(x - riverX(z)) > riverW(z) + 2.41) continue
+    const index = Math.round((channel.getX(i) + 1) * 6)
+    assert.ok(!row.has(index))
+    assert.ok(Math.abs(channel.getZ(i) - outletWeight(z)) < 1e-6)
+    assert.equal(position.getY(i), 0)
+    row.set(index, i)
+  }
+  assert.equal(row.size, 13)
+  const indices = mesh.index.array
+  for (let i = 0; i < indices.length; i += 3) {
+    const face = [...indices.subarray(i, i + 3)]
+    const seam = face.filter((v) => position.getZ(v) === 80)
+    if (seam.length !== 2) continue
+    const key = seam.sort((a, b) => a - b).join(',')
+    const other = face.find((v) => position.getZ(v) !== 80)
+    const sides = edges.get(key) || new Set()
+    sides.add(Math.sign(position.getZ(other) - 80))
+    edges.set(key, sides)
+  }
+  for (let i = 0; i < 12; i++) {
+    const key = [row.get(i), row.get(i + 1)].sort((a, b) => a - b).join(',')
+    assert.deepEqual(edges.get(key), new Set([-1, 1]))
+  }
+  const center = (z) => currentAt(riverX(z), z)
+  assert.equal(center(outletStart).z, 0)
+  assert.ok(center(74).z > 0 && center(74).z < center(80).z && center(80).z < center(96).z)
+  assert.ok(Math.abs(center(80.01).z - center(79.99).z) < 0.005)
+  for (const z of [78, 98, 130, 176, 213, 284]) {
+    const v = center(z)
+    assert.ok(v.z > 0 && v.z > currentAt(riverX(z) + riverW(z) * 0.91, z).z)
+    assert.ok(Math.abs(v.x / v.z - (riverX(z + 0.5) - riverX(z - 0.5))) < 1e-6)
+  }
+}
+
 function flowChecks() {
+  outletChecks()
   for (const upper of [false, true]) {
     const { pos, flow, indices } = streamBed(upper)
     const center = upper ? creekX : riverX

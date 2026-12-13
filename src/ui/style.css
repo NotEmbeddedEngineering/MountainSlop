@@ -443,6 +443,85 @@ kbd {
 #tip {
   bottom: 16%;
 }
+#hurt {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse, transparent 37%, #9a171287 78%, #690707da);
+  opacity: 0;
+  pointer-events: none;
+}
+#health {
+  position: absolute;
+  left: 50%;
+  bottom: max(16%, 70px);
+  transform: translateX(-50%);
+  width: min(358px, 85vw);
+  background: linear-gradient(110deg, #261718ef, #101c1dea);
+  border: 1px solid #ffcbaa42;
+  box-shadow: 0 3px 20px #0004;
+  border-radius: 10px;
+  padding: 10px 15px 13px;
+  font-size: 13px;
+}
+#health > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+#points {
+  white-space: nowrap;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #ffb79b;
+}
+#healthBar {
+  height: 6px;
+  border-radius: 4px;
+  background: #ffffff33;
+  overflow: hidden;
+  margin-top: 7px;
+}
+#healthBar i {
+  display: block;
+  height: 100%;
+  transform-origin: left center;
+  transition: transform .18s ease-out;
+  background: linear-gradient(90deg, #da453c, #ff8761);
+}
+@media (min-width: 671px) and (max-width: 1020px) {
+  #health {
+    bottom: max(18%, 83px);
+  }
+}
+#health:not([hidden]) ~ #tip {
+  display: none;
+}
+.touch #health {
+  bottom: max(23%, 176px);
+}
+@media (max-height: 540px) {
+  #health,
+  .touch #health {
+    bottom: 65px;
+    width: min(300px, 46vw);
+    padding: 6px 10px 9px;
+    font-size: 11px;
+  }
+}
+@media (min-width: 761px) and (max-width: 1020px) and (max-height: 540px) {
+  body:not(.touch) #health {
+    bottom: calc(11% + 37px);
+  }
+}
+body.zoom:has(#health:not([hidden])) #hud #optic {
+  top: 60%;
+}
+@media (max-height: 540px) {
+  body.zoom:has(#health:not([hidden])) #hud #optic {
+    top: 33%;
+  }
+}
 #tip:empty,
 #toast:empty {
   display: none;

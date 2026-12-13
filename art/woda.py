@@ -1,4 +1,4 @@
-"""Blender 4.3. Rebuild Woda.blend and the three game meshes."""
+"""Blender 5.3. Rebuild Woda.blend and the three game meshes."""
 import bpy, json, struct, subprocess, random
 from math import sin, cos, tau
 from mathutils import Vector
@@ -28,8 +28,12 @@ def surface(key, label, rows, color):
             flow.append((u,v,kind))
         return lookup[i,j]
     for j in range(len(rows)-1):
-        for i in range(len(rows[j])-1):
-            quad = [(i,j),(i,j+1),(i+1,j+1),(i+1,j)]
+        # The final wide lake row and first narrow channel row share the
+        # centre strip. Reuse its indices, including the animated vertices.
+        width = len(rows[j+1])
+        offset = (len(rows[j])-width)//2
+        for i in range(width-1):
+            quad = [(i+offset,j),(i,j+1),(i+1,j+1),(i+1+offset,j)]
             if len(rows[j][i])>6 and min(rows[b][a][6] for a,b in quad)>1.65:
                 continue
             faces.append([vertex(a,b) for a,b in quad])
@@ -60,20 +64,18 @@ def surface(key, label, rows, color):
     collections[key].objects.link(obj)
     batches[key].append(obj)
 
-for name,label in [('lake','Modry Staw'),('pond','Żabi Stawek')]:
-    rows = [[(x,y,z,0,0,0,d) for x,y,z,d in row] for row in profile[name]]
-    surface('valley',label,rows,'208a94' if name=='lake' else '477f73')
+surface('valley','Modry Staw i potok pod kładką',profile['valley'],'208a94')
+surface('valley','Żabi Stawek',profile['pond'],'477f73')
 
-for name,label in [('river','Potok pod kładką'),('creek','Dopływ Siklawy')]:
-    rows = []
-    for left,right,y,z,elapsed in profile[name]:
-        row = []
-        for i in range(13):
-            u = i/6-1
-            crest = .026*sin(3.2*z+u*5)*cos(8*u-z*.47) if z not in (80,-97) else 0
-            row.append((left+(right-left)*i/12,y+crest,z,u,elapsed,1))
-        rows.append(row)
-    surface('valley',label,rows,'3dabb5')
+rows = []
+for left,right,y,z,elapsed,weight in profile['creek']:
+    row = []
+    for i in range(13):
+        u = i/6-1
+        crest = .026*sin(3.2*z+u*5)*cos(8*u-z*.47) if z != -97 else 0
+        row.append((left+(right-left)*i/12,y+crest,z,u,elapsed,weight))
+    rows.append(row)
+surface('valley','Dopływ Siklawy',rows,'3dabb5')
 
 surface('sapphire','Szafirowy Staw',[
     [(108+i*.75,profile['poolLevel'],-119+j*.75,0,0,0,((i*.91)**2+j*j)**.5-9.4)
@@ -81,7 +83,7 @@ surface('sapphire','Szafirowy Staw',[
 
 # A broad folded sheet joins the last creek section. Narrow filaments
 # separate at the lip, accelerate in free fall and fan out at the basin.
-left,right,lip,start,_ = profile['creek'][-1]
+left,right,lip,start,*_ = profile['creek'][-1]
 for layer in range(21):
     main = layer==0
     cx = (left+right)/2 if main else -25+8*((layer*.618034)%1)

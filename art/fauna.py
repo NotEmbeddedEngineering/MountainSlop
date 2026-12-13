@@ -1,4 +1,4 @@
-"""Five mammals, rigged walk cycles and game export. Run in Blender 4.3."""
+"""Five mammals, rigged walk cycles and game export. Run in Blender 5.3."""
 from math import sin, cos, pi, tau
 import bpy
 from mathutils import Vector, Quaternion
@@ -112,13 +112,21 @@ def body():
     muzzle=.67 if cat else 1.03 if bear else 1.34
     front=1+muzzle
     face(0,0,0,.99,1,1.14,coat)
-    sculpt([(0,Y-.13*R,Z+.48*R,R*.83,R*.76),
-            (0,Y-.21*R,Z+R,R*.69,R*.6),
-            (0,Y-.39*R,Z+(front-.32)*R,R*.51,R*.48),
-            (0,Y-.45*R,Z+front*R,R*.36,R*.29)],
-           lambda a,b,j:ivory if b<-.14 or goat else sand if bear else coat,head,n=12)
-    face(0,-.38,front,.371,.244,.22,ink)
-    face(0,-.67,front-.3,.36,.076,.31,trim)
+    if bear:
+        sculpt([(0,Y+y*R,Z+z*R,R*w,R*h) for y,z,w,h in [
+            (-.13,.48,.83,.76),(-.16,1,.69,.49),(-.235,1.71,.535,.355),
+            (-.32,front,.39,.244)]],
+            lambda a,b,j: ink if b<-.78 else sand if b<.6 else coat,head,n=12)
+        face(0,-.24,front,.405,.261,.232,ink)
+        face(0,-.558,front-.35,.45,.089,.37,ink)
+    else:
+        sculpt([(0,Y-.13*R,Z+.48*R,R*.83,R*.76),
+                (0,Y-.21*R,Z+R,R*.69,R*.6),
+                (0,Y-.39*R,Z+(front-.32)*R,R*.51,R*.48),
+                (0,Y-.45*R,Z+front*R,R*.36,R*.29)],
+               lambda a,b,j:ivory if b<-.14 or goat else coat,head,n=12)
+        face(0,-.38,front,.371,.244,.22,ink)
+        face(0,-.67,front-.3,.36,.076,.31,trim)
     for s,side in [(-1,'L'),(1,'P')]:
         ear=joint('Ucho.'+side,head,(s*.59*R,Y+.59*R,Z),(s*R,Y+R*1.72,Z-.16*R))
         face(s*.69,.113,.72,.23,.22,.18,ink if goat else trim)
@@ -195,6 +203,31 @@ def limbs():
                     oval(x+pad*.56*toe,toe*.41,z+1.31*toe,toe*.38,toe*.45,toe*.66,
                          trim if bear else ivory,foot,detail=6)
 
+def bear_jaw():
+    # Keep the new pivot after the leg chains. Upper teeth stay on the
+    # skull, lower teeth and tongue move together with the chin.
+    _, y, z = joints[head][2]
+    jaw = joint('Żuchwa', head, (0,y-.57*R,z+.72*R), (0,y-.73*R,z+1.93*R))
+    sculpt([(0,y+h*R,z+d*R,w*R,r*R) for h,d,w,r in [
+        (-.52,.47,.59,.395),(-.67,.82,.62,.34),(-.74,1.24,.54,.27),
+        (-.73,1.68,.478,.21),(-.686,1.91,.37,.146),(-.66,2,.259,.087)]],
+        lambda a,b,j: 0x401820 if b>.47 else ink if b>.04 else 0xb8845e, jaw,n=14)
+    oval(0,y-.504*R,z+1.42*R,.342*R,.085*R,.467*R,0x9b3940,jaw,.033*R,12)
+    oval(0,y-.614*R,z+1.274*R,.42*R,.097*R,.55*R,0x411721,head,0,12)
+    for s in (-1,1):
+        for parent,base,d,x,size in [(head,-.519,1.79,.335,-.362),
+                                     (jaw,-.615,1.67,.348,.236)]:
+            sculpt([(s*x*R,y+(base+t*size)*R,z+(d-.046*t*t)*R,
+                     r*R,r*R) for t,r in [(0,.089),(.51,.068),(.88,.035),(1,.008)]],
+                   0xf3dcad,parent,False,8)
+        for i in range(3):
+            oval(s*(.045+i*.093)*R,y-.599*R,z+(1.988-.012*i)*R,
+                 .051*R,.109*R,.064*R,0xeed4a1,head,0,6)
+        for i in range(2):
+            oval(s*.383*R,y-.626*R,z+(1.346+i*.184)*R,
+                 .06*R,.108*R,.064*R,0xe1c79b,head,0,6)
+    return jaw
+
 def rig():
     arm=bpy.data.armatures.new(name)
     rig=bpy.data.objects.new(name,arm)
@@ -258,6 +291,7 @@ def rig():
     meta=dict(h=H,l=L,w=W,legs=[j for j,s,f in legs],walk=walk,
               bones=[(n,parent,*p) for n,parent,p,q in joints],
               count=len(vertices),size=3*len(mesh.loop_triangles))
+    if bear: meta['jaw']=jaw
     models.append(meta)
     for vertex,c,(a,b,w) in zip(mesh.vertices,colours,weights):
         x,y,z=vertex.co
@@ -272,6 +306,10 @@ for k,(name,H,L,W,B,R,coat,trim) in enumerate(animals):
     vertices, faces, colours, weights, joints, legs = [],[],[],[],[],[]
     body()
     limbs()
+    if bear:
+        state = rng.getstate()
+        jaw = bear_jaw()
+        rng.setstate(state)
     rig()
 header=json.dumps(models,separators=(',',':')).encode()
 (root/'src/scene/fauna.mesh').write_bytes(struct.pack('<I',len(header))+header+output)

@@ -18,7 +18,10 @@ import { stairDirection, platform, tower } from './world/tower.js'
 import towerData from './scene/bukowiec.mesh'
 import { lookout } from './scene/tower.js'
 import { landmarks, animateHut } from './scene/landmarks.js'
-import { species, wildlife, animalStep, motes } from './scene/wildlife.js'
+import { species, wildlife, animalStep, motes, resetBears } from './scene/wildlife.js'
+import { health, updateHealth } from './play/encounters.js'
+import { dragon, dragonStep } from './play/dragon.js'
+import { makeDragon, dragonFrame, dragonInView } from './scene/dragon.js'
 import { feetAt, eyeHeight, simulate, walker, solids, restHere, region } from './play/hike.js'
 import {
   soundStart,
@@ -27,6 +30,7 @@ import {
   landscape,
   stepSound,
   creature,
+  encounterSound,
   bell,
   shutter,
 } from './play/sound.js'
@@ -39,6 +43,13 @@ import { caveGuide, cavePlaces } from './world/cave.js'
 import { undergroundMap } from './ui/cave-map.js'
 import { pointerLock } from './ui/pointer-lock.js'
 const advanceSky = skyClock()
+let wyrm = dragon(),
+  vitals = health()
+function resetEncounters() {
+  wyrm = dragon()
+  vitals = health()
+  resetBears()
+}
 const $ = (s) => document.querySelector(s),
   all = (s) => [...document.querySelectorAll(s)],
   icon = (s) => '<svg><use href="#i-' + s + '"/></svg>',
@@ -179,7 +190,7 @@ function discover(item, beast) {
     2.95
   )
   bell()
-  if (beast) creature(beast.k, beast.x, beast.z)
+  if (beast?.k !== undefined) creature(beast.k, beast.x, beast.z)
   save()
 }
 function visited() {
@@ -278,6 +289,8 @@ function play(event) {
 function start(event, restart = false) {
   let data = restart ? null : fresh
   p = Object.assign(walker(), data || {})
+  if (!Number.isFinite(p.hp) || p.hp <= 0 || p.hp > 100) p.hp = 100
+  resetEncounters()
   // A pre-spiral save may be in the old tower's solid central frame.
   if (!Number.isFinite(p.feet) && hyp(p.x - tower.x, p.z - tower.z) < 5.2) {
     p.x = tower.x - 0.8
@@ -304,7 +317,7 @@ function start(event, restart = false) {
   play(event)
   save()
 }
-function respawn(event) {
+function respawn(event, defeatedBy) {
   let cp = p.checkpoint || [20, 101]
   p.x = cp[0]
   p.z = cp[1]
@@ -317,18 +330,30 @@ function respawn(event) {
   p.stairGuide = 0
   p.viewY = feetAt(p) + 1.73
   p.velocity = 0
+  p.mode = 'idle'
+  p.zoom = false
+  p.hp = 100
+  resetEncounters()
   p.stamina = 1
   p.locked = false
   p.route = 0
   goal = p.done ? null : defaultGoal
   queued = []
-  play(event)
-  save()
+  if (defeatedBy) {
+    photo = false
+    shoot = false
+    panel('defeat', defeatedBy)
+  } else {
+    play(event)
+    save()
+  }
 }
 function rest() {
   if (!p || mode !== 'play') return
   let h = restHere(p)
   if (!h) return
+  p.hp = 100
+  vitals = health()
   p.stamina = 1
   p.locked = false
   p.checkpoint = h === 'hut' ? [62, 50.7, -0.64] : [66, 294, 0]
@@ -401,7 +426,7 @@ function check(label, id) {
 function timeFmt(seconds) {
   return Math.floor(seconds / 60) + ' min ' + Math.floor(seconds % 60) + ' s'
 }
-function panel(m) {
+function panel(m, defeatedBy) {
   if (mode === 'play') {
     save()
     source = 'play'
@@ -457,6 +482,7 @@ function panel(m) {
       '<p>Wspinaj się, trzymając kierunek i ' +
       (tap ? 'strzałkę' : 'spację') +
       '. Przy łańcuchach zużywasz mniej sił. Zatrzymaj się, aby odzyskać siły. W głębokiej wodzie płyniesz automatycznie. Jeśli kursor jest widoczny, przeciągnij widok myszą lub kliknij w grę.</p>' +
+      '<p>Kiedy niedźwiedź ryknie, uskocz w bok. Gdy smok nabiera powietrza, schowaj się za zakrętem. Zdrowie wraca po chwili spokoju lub po odpoczynku przy schronisku lub na biwaku.</p>' +
       btn('back', 'Rozumiem', 'main')
   } else if (m === 'pause') {
     source = 'play'
@@ -474,6 +500,16 @@ function panel(m) {
       '</div>' +
       btn('respawn', p.checkpoint ? 'Wróć do miejsca odpoczynku' : 'Wróć na polanę startową') +
       btn('home', 'Zapisz i wyjdź do menu')
+  } else if (m === 'defeat') {
+    title = 'Powrót na szlak'
+    tag = defeatedBy + ' · 0 HP'
+    content =
+      '<p>' +
+      (defeatedBy === 'Smok Wawelski'
+        ? 'Dosięgnął Cię ogień smoka. Gdy rozbłyśnie jego paszcza, zejdź z linii ognia lub skryj się za zakrętem.'
+        : 'Dopadł Cię niedźwiedź. Po ryku odskocz w bok, zanim rozpędzi się na dobre.') +
+      '</p><p>Odzyskujesz pełne zdrowie. Wszystkie odkrycia i zdjęcia zostają w dzienniku.</p>' +
+      btn('resume', p.checkpoint ? 'Wróć do miejsca odpoczynku' : 'Wróć na polanę', 'main')
   } else if (m === 'win') {
     title = 'Wielka Turnia'
     tag = 'Szczyt zdobyty · 2148 m n.p.m.'
@@ -902,7 +938,26 @@ $('#binos').onclick = () => {
 $('#rest').onclick = rest
 if (tap) document.body.classList.add('touch')
 
+function updateHealthHUD() {
+  const panel = $('#health')
+  const visible = p.hp < 100 || (vitals.source && vitals.quiet < 2)
+  panel.hidden = !visible
+  $('#hurt').style.opacity = vitals.flash
+  if (!visible) return
+  const value = Math.max(1, Math.floor(p.hp))
+  $('#points').textContent = value + ' HP'
+  $('#healthBar').setAttribute('aria-valuenow', value)
+  $('#healthBar i').style.transform = 'scaleX(' + p.hp / 100 + ')'
+  const warning = vitals.warning
+    ? vitals.source + ' · ' + vitals.warning
+    : vitals.quiet > 8
+      ? 'Regeneracja'
+      : 'Zdrowie'
+  if ($('#threat').textContent !== warning) $('#threat').textContent = warning
+}
+
 function updateHUD(dt) {
+  updateHealthHUD()
   let alt = Math.round(feetAt(p) + base)
   $('#height').textContent = alt
   $('#place').textContent = region(p)
@@ -967,6 +1022,8 @@ function updateHUD(dt) {
     $('#tip').dataset.last = text
   }
   help -= dt
+  $('#toast').hidden = !!vitals.warning
+  if (vitals.warning) return
   toastTime -= dt
   if (toastTime <= 0) {
     let a = queued.shift()
@@ -1026,7 +1083,14 @@ function run(dt) {
     queue(icon('map') + 'Mapa jaskini · Wybierz cel kompasu', 3.3)
   }
   if (frame % 5 === 0) visited()
-  animalStep(clock, dt, p, !p.underground, discover, creature)
+  const bear = animalStep(clock, dt, p, !p.underground, discover, creature, encounterSound)
+  if (wasInside && !p.underground) wyrm = dragon()
+  const fire = dragonStep(wyrm, p, dt, encounterSound)
+  updateHealth(p, vitals, dt, bear || fire, encounterSound)
+  if (p.hp <= 0) {
+    respawn(null, vitals.source)
+    return
+  }
   if (frame % 3 === 0) landscape(p, weather, dt, U.night.value)
   if (win) {
     p.seen.peak = p.seconds + 1
@@ -1072,6 +1136,10 @@ function loop(ms) {
   const refresh = oldLighting === -1
   let force = lightTime(elapsed)
   caveFrame(p)
+  dragonFrame(wyrm, p)
+  if (mode === 'play' && p.underground && !p.seen.dragon && dragonInView(wyrm, p)) {
+    discover(species.find((animal) => animal.id === 'dragon'), wyrm)
+  }
   weatherFrame(clock)
   U.eye.value.copy(camera.position)
   camera.getWorldDirection(U.aim.value)
@@ -1094,6 +1162,7 @@ function init() {
     outdoors(forestBytes, rocks.rock, readPack(broadleafBytes), readPack(fallenBytes))
     makeWater()
     makeCave(rocks.rib)
+    makeDragon()
     landmarks(buildings)
     lookout(towerData)
     wildlife()

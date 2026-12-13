@@ -64,6 +64,11 @@
  <div id="dot"></div>
 <button id="lamp" aria-label="Latarka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 17l8-8 1-4 2-2 7 7-2 2-4 1-8 8zM11 9l4 4M17 3l1-2m2 3 2-2m-1 5 2-1"/></svg><span>L · Latarka</span></button>
 <div id="optic"><button id="less" aria-label="Oddal">−</button><b id="power"></b><button id="more" aria-label="Przybliż">+</button></div>
+ <div id="hurt"></div>
+ <div id="health" hidden>
+   <div><span id="threat" role="status"></span><strong id="points">100 HP</strong></div>
+   <div id="healthBar" role="meter" aria-label="Zdrowie" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i></i></div>
+ </div>
  <div id="energy" hidden><label>Wytrzymałość</label><div><i></i></div></div>
  <div id="tip"></div><div id="toast" role="status"></div>
  <section id="touch">

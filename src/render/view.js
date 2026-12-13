@@ -56,6 +56,7 @@ export const U = {
   needleMap: p(needleFan()),
   leafMap: p(leafClusters()),
   cave: p(0),
+  fireLight: p(new T.Vector4(0, 0, 0, 0)),
   time: p(0),
   sun: p(sun),
   moonDir: p(new T.Vector3()),

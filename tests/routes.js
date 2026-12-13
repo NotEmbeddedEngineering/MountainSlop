@@ -21,6 +21,7 @@ import { tower, platform } from '../src/world/tower.js'
 import { feetAt, simulate, solids, walker, restHere } from '../src/play/hike.js'
 import { checkCave } from './cave.js'
 import { checkWorld } from './world.js'
+import { checkEncounters } from './encounters.js'
 generate()
 checkWorld()
 const { rocks, builds, trees, broadleaf, fallen } = collections()
@@ -29,6 +30,7 @@ checkForest(outdoors(trees, rocks.rock, broadleaf, fallen))
 landmarks(builds)
 solids()
 checkCave()
+checkEncounters()
 const names = ['Schronisko', 'Siklawa', 'Biwak', 'Wieża', 'Kamienne Wrota', 'Żabi Stawek']
 const emptySound = () => {}
 function run(path, id) {
@@ -137,6 +139,14 @@ trek.z = 0
 walkUntil(trek, [1, 5])
 assert.equal(trek.mode, 'swim')
 assert.ok(trek.viewY >= 0.6)
+const outlet = Object.assign(walker(), { x: riverX(78), z: 78 })
+for (let i = 0; i < 60 * 8; i++) {
+  simulate(outlet, { fw: 0, right: 0, run: false, hold: false }, 1 / 60, emptySound)
+}
+assert.ok(
+  outlet.z > 81 && Math.abs(outlet.x - riverX(outlet.z)) < 0.05,
+  'Brak ciągłości nurtu na odpływie ze stawu'
+)
 const swimmer = Object.assign(walker(), { x: riverX(95), z: 95 })
 for (let i = 0; i < 60 * 10; i++) {
   simulate(swimmer, { fw: 0, right: 0, run: false, hold: false }, 1 / 60, emptySound)

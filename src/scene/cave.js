@@ -42,6 +42,7 @@ function undergroundMaterial(stone) {
       common +
       `
       varying vec3 C,P,NS,lightTint;
+      uniform vec4 fireLight;
       ${surfaceFunctions}
       #ifndef ROCK
         uniform sampler2D surfaceAtlas;
@@ -82,6 +83,12 @@ function undergroundMaterial(stone) {
           }
           if(C.r>.98&&C.g>.7)lit=vec3(1.34,.87,.36)*flicker;
         #endif
+        if (fireLight.w>0.) {
+          vec3 toFire=fireLight.xyz-P;
+          float d2=dot(toFire,toFire);
+          float warmth=fireLight.w*(1.-smoothstep(4.,59.,d2))/(1.+.117*d2);
+          lit+=c*vec3(1.,.32,.063)*warmth*(.28+max(0.,dot(n,toFire)*inversesqrt(d2+.01)));
+        }
         float haze=1.-exp(-.009*distance(eye,P));
         gl_FragColor=vec4(mix(lit,vec3(.048,.108,.16),haze),1.);
       }`,

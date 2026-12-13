@@ -2,8 +2,7 @@ import {
   ground,
   water,
   height,
-  riverX,
-  riverW,
+  ss,
   clamp,
   mix,
   hyp,
@@ -14,6 +13,7 @@ import {
   walls,
   onChain,
 } from '../world/terrain.js'
+import { currentAt } from '../world/flow.js'
 import { towerFloor, towerStep, followStairs } from '../world/tower.js'
 
 import {
@@ -46,6 +46,7 @@ export function walker() {
     lift: 0,
     zoom: false,
     stamina: 1,
+    hp: 100,
     velocity: 0,
     route: 0,
     done: false,
@@ -101,6 +102,10 @@ function collide(x, z, feet) {
     }
   }
   return [x, z]
+}
+export function blocked(x, z, feet) {
+  const [nx, nz] = collide(x, z, feet)
+  return nx !== x || nz !== z
 }
 export function restHere(p) {
   if (dist(p.x, p.z, hut) < 10.3) return 'hut'
@@ -159,15 +164,19 @@ export function simulate(p, control, dt, sound) {
   p.velocity = mix(p.velocity, speed * move, 1 - Math.exp(-dt * 13.4))
   if ((steep && !climb) || size < 0.02) p.velocity = 0
   let ds = p.velocity * dt
-  let drift = 0,
-    lateral = 0
-  if (swim && z > 80 && Math.abs(x - riverX(z)) < riverW(z)) {
-    lateral = riverX(z + 0.5) - riverX(z - 0.5)
-    drift = (0.84 * dt) / hyp(lateral, 1)
+  // Ankles barely feel the water. As the walker loses footing the
+  // downstream component builds continuously, even before the bridge.
+  let driftX = 0,
+    driftZ = 0
+  if (wet && !p.underground) {
+    const current = currentAt(x, z)
+    const drag = 0.65 * ss(0.28, 1.48, lake - y) * dt
+    driftX = current.x * drag
+    driftZ = current.z * drag
   }
   let [nx, nz] = p.underground
     ? undergroundStep(p, x + dx * ds, z + dz * ds)
-    : collide(clamp(x + dx * ds + drift * lateral, -411, 411), clamp(z + dz * ds + drift, -530, 326), y)
+    : collide(clamp(x + dx * ds + driftX, -411, 411), clamp(z + dz * ds + driftZ, -530, 326), y)
   if (!p.underground) {
     const target = enterCave(p, nx, nz, y)
     if (target >= 0) {

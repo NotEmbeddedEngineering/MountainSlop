@@ -1,6 +1,7 @@
+import { currentAt } from '../world/flow.js'
 import { poolLevel } from '../world/cave.js'
 import * as T from 'three'
-import { random, ground, height, water, slope } from '../world/terrain.js'
+import { random, ground, height, water, riverY, slope } from '../world/terrain.js'
 import { scene, geometry, U } from './view.js'
 const rng = random(83851)
 let drops,
@@ -113,7 +114,8 @@ export function trace(p, t, wet) {
   index = (index + 1) % states.length
   let o = a.mesh
   o.visible = true
-  a.start = t
+  a.start = a.last = t
+  a.drifting = wet && !p.underground && currentAt(x, z).z > 0
   a.life = wet ? 1.32 : 37
   o.material.uniforms.wet.value = wet ? 1 : 0
   o.material.uniforms.age.value = 0
@@ -139,6 +141,16 @@ export function weatherFrame(t) {
     let age = (t - a.start) / a.life
     a.mesh.material.uniforms.age.value = age
     if (age > 1) a.mesh.visible = false
+    else if (a.drifting) {
+      const pos = a.mesh.position
+      const current = currentAt(pos.x, pos.z)
+      const dt = t - a.last
+      a.last = t
+      pos.x += current.x * dt
+      pos.z += current.z * dt
+      pos.y = riverY(pos.z) + 0.062
+      a.mesh.rotation.x = -Math.PI / 2 - Math.atan2(riverY(pos.z + 0.45) - riverY(pos.z - 0.45), 0.9)
+    }
   }
 }
 export function clearTraces() {

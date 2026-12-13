@@ -34,11 +34,12 @@ uniform float time,white;
 void main(){
  P=position;
  flow=channel;
- // Meet at the same elevation along the shared outlet of the lake.
+ // Both wave trains displace the same vertices through the outlet.
  float wind=.041*sin(dot(P.xz,vec2(.31,.44))-time*1.72)
            +.022*sin(dot(P.xz,vec2(-.52,.23))-time*1.19);
- float rapid=.042*cos((flow.y-time)*4.1+flow.x*2.7)*(1.-flow.x*flow.x);
- P.y+=mix(wind,rapid,flow.z)*smoothstep(0.,2.,abs(P.z+97.))*smoothstep(0.,6.,abs(P.z-80.))*(1.+.42*white);
+ float phase=flow.y-time;
+ float rapid=(.038*cos(phase*4.1+flow.x*2.7)+.018*sin(phase*7.7-flow.x*4.))*(1.-flow.x*flow.x);
+ P.y+=mix(wind,rapid,flow.z)*smoothstep(0.,2.,abs(P.z+97.))*(1.+.42*white);
  screen=matrixRefl*vec4(P,1.);
  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }
@@ -50,6 +51,10 @@ varying vec3 P,flow;
 varying vec4 screen;
 uniform sampler2D ref,depth;
 uniform float withRef,plane;
+vec3 waves(vec2 uv,float detail){
+ float swell=noise2(uv)+.38*noise2(uv*2.85+1.1)-.69;
+ return vec3(swell,noise2(uv+2.17)-.5,mix(.5,noise2(uv*vec2(4.,4.7)),detail));
+}
 // Random event phase, position and radius change for each individual strike.
 float strike(vec2 p,float tick,float aa){
  vec2 cell=floor(p);
@@ -71,19 +76,35 @@ void main(){
  vec2 p=P.xz;
  float d=distance(P,cameraPosition);
  float deep=texture2D(depth,((p+vec2(480.,585.))/1.5+.5)/641.).r*10.-1.;
- float pond=step(154.,p.x),river=flow.z;
- vec2 wind=mat2(.96,-.28,.28,.96)*p*vec2(.55,1.8)-time*vec2(.17,.31);
- wind.y+=.36*noise2(p*.83+time*.12);
- vec2 current=vec2(7.5*flow.x,flow.y-time);
- current.x+=.12*noise2(current*1.3);
- vec2 uv=mix(wind,current*vec2(1.13,1.62),river);
- float wave=noise2(uv)+.38*noise2(uv*2.85+1.1)-.69;
+ float pond=step(154.,p.x);
  float detail=1.-smoothstep(.07,.55,length(fwidth(p)));
- float fine=mix(.5,noise2(uv*vec2(4.,4.7)),detail);
- vec2 wobble=vec2(wave,noise2(uv+2.17)-.5);
+ // Blend wave fields, never their unrelated coordinates. Wind stays
+ // world-anchored and travelling ripples follow the curved streamlines.
+ float river=clamp(flow.z,0.,1.);
+ river*=1.-.3*smoothstep(.4,.96,abs(flow.x));
+ vec3 ripple=vec3(0.);
+ if(river<1.){
+   vec2 wind=mat2(.96,-.28,.28,.96)*p*vec2(.55,1.8)-time*vec2(.17,.31);
+   wind.y+=.36*noise2(p*.83+time*.12);
+   ripple=waves(wind,detail);
+ }
+ vec2 current=vec2(7.5*flow.x,flow.y-time);
+ if(river>0.){
+   current.x+=.12*noise2(current*1.3);
+   float lift=river*(1.-river);
+   float strength=river+.37*lift*(noise2(p*.29)-.5);
+   ripple=mix(ripple,waves(current*vec2(1.13,1.62),detail),strength);
+ }
+ float wave=ripple.x,fine=ripple.z;
+ vec2 wobble=ripple.xy;
  vec3 reflCol=vec3(.282,.456,.474)-dusk*vec3(.10,.29,.26);
  vec2 sampleUV=screen.xy/screen.w*.5+.5+wobble*vec2(.021,.036)+.014*(fine-.5);
- if(withRef>.5&&abs(plane-P.y)<2.&&river<.99&&screen.w>0.)reflCol=mix(reflCol,texture2D(ref,clamp(sampleUV,.002,.998)).rgb,smoothstep(.0,.08,min(min(sampleUV.x,sampleUV.y),min(1.-sampleUV.x,1.-sampleUV.y)))*(1.-river));
+ float mirrorWeight=(1.-smoothstep(.08,1.85,abs(plane-P.y)))*(1.-.76*river);
+ if(withRef>.5&&mirrorWeight>0.&&screen.w>0.){
+   vec2 margin=min(sampleUV,1.-sampleUV);
+   float fade=smoothstep(.0,.08,min(margin.x,margin.y));
+   reflCol=mix(reflCol,texture2D(ref,clamp(sampleUV,.002,.998)).rgb,fade*mirrorWeight);
+ }
  float f=pow(1.-clamp(toEye.y,0.,1.),3.7);
  vec3 base=mix(vec3(.263,.691,.637),vec3(.034,.32,.396),smoothstep(.0,5.4,deep));
  base=mix(base,vec3(.105,.373,.296)+.099*wave,pond*.68);
@@ -103,9 +124,12 @@ void main(){
  vec3 c=mix(base,reflCol,clamp(.14+f*.83+.09*wave,.12,.87));
  float lace=1.-smoothstep(.0,.21,abs(deep+.06*cos(time*1.85+wave*6.)-.068));
  c+=lace*(.06+.34*fine)*smoothstep(.14,.79,fine+wave)*(1.-dusk*.56);
- float whitewater=smoothstep(.78,.97,fine*.35+.46+wave*.57);
- float flecks=smoothstep(.71,.91,noise2(current*vec2(3.35,2.1))+.18*(fine-.5));
- c+=vec3(.435,.49,.5)*(whitewater+flecks*.52)*river;
+ if(river>0.){
+   float whitewater=smoothstep(.78,.97,fine*.35+.46+wave*.57);
+   float flecks=smoothstep(.71,.91,noise2(current*vec2(3.35,2.1))+.18*(fine-.5));
+   float riffles=river*river*(.42+.58*shoal+.23*white);
+   c+=vec3(.435,.49,.5)*(whitewater+flecks*.52)*riffles;
+ }
  float dst=length((P.xz-vec2(-21.,-87.))*vec2(.73,1.17));
  float foam=0.;
  if(dst<14.){

@@ -37,13 +37,21 @@ Czerwony szlak biegnie przez schronisko, niebieski obok wodospadu. Na Hali Świs
 
 Na Bukowiec idź zieloną odnogą z zachodniego brzegu stawu. Wejście jest od południa, między dwiema latarniami. Schody biegną w prawo i wykonują dwa obroty. Na tarasie podejdź do otworu w podłodze od strony ostatniego stopnia, żeby zejść. Gra podpowie, kiedy można przytrzymać spację. Po drodze możesz puścić klawisz i przejść resztę samodzielnie.
 
-W potoku nurt znosi pływaka zgodnie z zakolami. Można przepłynąć pod kładką. W czasie opadów wypatruj rozchodzących się kręgów na stawie. Wysoko w górach deszcz przechodzi w śnieg.
+Przy wypływie z Modrego Stawu nurt stopniowo nabiera siły. Znosi pływaka zgodnie z zakolami potoku, przyspiesza na spadkach i w zwężeniach, a przy brzegach słabnie. Można przepłynąć pod kładką. W czasie opadów wypatruj rozchodzących się kręgów na stawie. Wysoko w górach deszcz przechodzi w śnieg.
 
 Pełna doba w grze trwa około 17 minut ruchu zegara gry. W Ustawieniach znajdziesz też stałe oświetlenie dzienne, złotą godzinę, zmierzch, noc i świt. Po zmianie pory słońce i księżyc przemieszczają się przez kilka sekund. Ich położenie wpływa na światło, cienie i odbicia.
 
 Kompas domyślnie wskazuje szczyt w linii prostej. W trybie prowadzenia po szlaku pokazuje kierunek najbliższego odcinka i szacowaną długość pozostałej trasy. Możesz zejść z drogi w każdej chwili. Jeśli utkniesz, otwórz menu pauzy i wybierz powrót na polanę lub do miejsca odpoczynku.
 
-W dzienniku czeka 16 miejsc i 5 gatunków zwierząt. Zwierzęta wpisują się do dziennika, gdy znajdą się w polu widzenia z bliska lub przez lornetkę. W ustawieniach można niezależnie zmieniać pogodę, światło, czułość myszy, ruch kamery, głośność i muzykę.
+W dzienniku czeka 16 miejsc, 5 gatunków zwierząt i Smok Wawelski. Zwierzęta wpisują się do dziennika, gdy znajdą się w polu widzenia z bliska lub przez lornetkę. W ustawieniach można niezależnie zmieniać pogodę, światło, czułość myszy, ruch kamery, głośność i muzykę.
+
+### Spotkania na szlaku
+
+Niedźwiedzie żerują na zachodnim brzegu Modrego Stawu i przy żółtym szlaku do biwaku. Niedźwiedź może cię obserwować, zaszarżować raz albo wpaść w szał. Biegnąc, zwracasz jego uwagę z większej odległości i zwiększasz ryzyko pościgu. Nawet spokojny zwierzak może zaatakować, jeśli podejdziesz za blisko. Gdy stanie na tylnych łapach, poczekaj, aż obierze kierunek szarży, i uskocz w bok. W szale potrafi zawrócić i szarżować jeszcze dwa razy. Po uniku zwiększ dystans.
+
+Smok Wawelski krąży między Salą Echa a rozwidleniem przed Szafirowym Stawem. Gdy nabiera powietrza, jego paszcza rozświetla skały. Zejdź z linii ognia lub skryj się za zakrętem.
+
+Pasek zdrowia pojawia się przy ataku. Szarża zabiera 34 ze 100 HP, a zionięcie 40 HP. Po 8 sekundach spokoju zdrowie zaczyna wracać. Odpoczynek przy schronisku lub biwaku przywraca je od razu. Przy 0 HP wracasz do ostatniego miejsca odpoczynku lub na polanę startową. Zdjęcia i wpisy w dzienniku zostają.
 
 ## Grota pod Wrotami
 
@@ -148,17 +156,19 @@ npm run check
 
 Przebieg korytarzy, rozstaw lamp i położenie kryształów można zmieniać w `src/world/cave.js`. Z tych danych korzystają mapa, kolizje oraz generator podłoża i sklepienia. Po zmianie przebiegu jaskini lub terenu uruchom także `art/dolina.py` przed budowaniem gry. Materiały skał, ścieżek, ściółki i śniegu powstają w `src/render/surfaces.js`.
 
-[Woda.blend](art/Woda.blend) zawiera trzy stawy, oba cieki i 21 warstw Siklawy. Blender tworzy siatki z profili terenu pobieranych przez `art/water-profile.mjs`. Punktowy atrybut `flow` przechowuje położenie w przekroju, czas przepływu lub fazę spadania oraz numer warstwy. Gra animuje te siatki i dodaje odbicia, pianę i rozbryzgi. Widok w Blenderze pokazuje geometrię w spoczynku.
+[Woda.blend](art/Woda.blend) zawiera trzy stawy, oba cieki i 21 warstw Siklawy. Blender tworzy siatki z profili terenu pobieranych przez `art/water-profile.mjs`. Modry Staw i odpływ mają wspólne wierzchołki. Atrybut `flow` przechowuje położenie w przekroju, czas przepływu oraz udział nurtu w falowaniu powierzchni. Na wodospadzie dwa ostatnie pola oznaczają fazę spadania i numer warstwy. Gra animuje te siatki i dodaje odbicia, pianę i rozbryzgi. Widok w Blenderze pokazuje geometrię w spoczynku.
 
 Polecenie `blender --background --python art/woda.py` wymaga Node.js w PATH i zastępuje plik Blendera oraz siatki `valley.mesh`, `siklawa.mesh` i `sapphire.mesh`. Potem wykonaj `npm run build` i `npm run check`.
 
+[Smok.blend](art/Smok.blend) zawiera siedem części smoka. Polecenie `blender --background --python art/smok.py` odtwarza scenę i eksportuje `src/scene/smok.mesh`. Model powstał w Blenderze 5.3. Za ruch skrzydeł, szyi, szczęki i ogona oraz efekty ognia odpowiada `src/scene/dragon.js`. Trasę patrolu i ataki obsługuje `src/play/dragon.js`.
+
 ### Pozostałe źródła modeli
 
-Każdy generator uruchom z katalogu projektu w osobnym procesie Blendera 4.3. Użyj na przykład `blender --background --python art/fauna.py`. Generator odtwarza scenę i pliki gry, więc ręczne poprawki modelu zachowaj w osobnej kopii. Po zakończeniu eksportu wykonaj `npm run build` i `npm run check`. Do samego uruchomienia gry wystarczy `index.html`.
+Każdy generator uruchom z katalogu projektu w osobnym procesie Blendera. Ostatnie wersje modeli wody i fauny powstały w Blenderze 5.3. Użyj na przykład `blender --background --python art/fauna.py`. Generator odtwarza scenę i pliki gry, więc ręczne poprawki modelu zachowaj w osobnej kopii. Po zakończeniu eksportu wykonaj `npm run build` i `npm run check`. Do samego uruchomienia gry wystarczy `index.html`.
 
 | Scena | Generator | Zawartość |
 | --- | --- | --- |
-| [Fauna](art/Fauna.blend) | `art/fauna.py` | Sarna, niedźwiedź, ryś, kozica i lis. Każdy ma 22 kości i cykl chodu w klatkach 1–32. W grze dochodzą ruchy uszu, głowy i ogona oraz dopasowanie nóg do zbocza. |
+| [Fauna](art/Fauna.blend) | `art/fauna.py` | Sarna, niedźwiedź, ryś, kozica i lis. Wszystkie mają 22 kości i cykl chodu w klatkach 1–32. Niedźwiedź ma dodatkową kość żuchwy. W grze dochodzą ruchy uszu, głowy i ogona oraz dopasowanie nóg do zbocza. |
 | [Las](art/Las.blend) | `art/las.py` | Świerk, jodła, limba i modrzew w trzech poziomach szczegółowości, kwiaty, paproć, borówka, muchomory i wiatrołom. |
 | [Drzewa liściaste](art/Lisciaste.blend) | `art/lisciaste.py` | Buk i brzoza w trzech poziomach szczegółowości, korzenie i konary. |
 | [Wykroty](art/Wykroty.blend) | `art/wykroty.py` | Świerk z zachowanym igliwiem i stara sosna z hubami, mchem i odsłoniętymi korzeniami. |

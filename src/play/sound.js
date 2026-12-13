@@ -201,9 +201,8 @@ function score(t) {
   bar++
   noteAt = t + (bar % 4 === 0 ? 16.65 : 5.54)
 }
-function direction(x, z) {
-  let p = listener,
-    dx = x - p.x,
+function direction(x, z, p = listener) {
+  let dx = x - p.x,
     dz = z - p.z
   return (Math.cos(p.yaw) * dx - Math.sin(p.yaw) * dz) / Math.max(1, hyp(dx, dz))
 }
@@ -222,6 +221,60 @@ function bird(t) {
     note(f * 2, f * 1.76, 0.0051, a, len * 0.73, side)
   }
 }
+export function encounterSound(kind, p, source) {
+  if (!ac || mute) return
+  const t = ac.currentTime
+  const dist = hyp(source.x - p.x, source.z - p.z)
+  const out = pan(direction(source.x, source.z, p) * 0.85, air)
+  if (stone && p.underground) out.connect(stone)
+  if (kind === 'hit') {
+    note(116, 35, 0.29, t, 0.54, out)
+    puff(296, 0.6, 1.16, t, 0.38, out, 0.004)
+    puff(1240, 0.74, 0.39, t, 0.18, out)
+  } else if (kind === 'wings') {
+    const v = ss(27, 1, dist)
+    puff(154, 0.69, 0.97 * v, t, 0.62, out, 0.12)
+    puff(720, 0.93, 0.26 * v, t + 0.11, 0.59, out, 0.19)
+  } else if (kind === 'rage' || kind === 'snarl') {
+    const throat = filter('lowpass', 640, 0.75, out)
+    // Two ragged bursts for the initial roar, one for each turn.
+    for (const delay of kind === 'rage' ? [0, 0.52] : [0]) {
+      const start = t + delay
+      puff(265, 1.4, 1.2, start, 0.81, out, 0.068)
+      puff(928, 1.3, 0.29, start + 0.08, 0.56, out, 0.09)
+      for (let i = 0; i < 9; i++) {
+        const f = 118 + 28 * Math.sin(i * 0.49) + rng() * 12
+        note(f, 49, 0.105, start + i * 0.052, 0.32, throat, 'sawtooth', 0.025)
+        note(f * 0.52, 33, 0.072, start + i * 0.052, 0.28, throat, 'triangle', 0.016)
+      }
+    }
+  } else if (kind === 'charge' || kind === 'rush' || kind === 'pursuit') {
+    const stride = kind === 'rush' ? 0.105 : 0.167
+    const count = kind === 'pursuit' ? 3 : 5
+    for (let i = 0; i < count; i++) {
+      const beat = t + stride * i
+      note(91, 48, 0.094, beat, 0.27, out)
+      puff(235, 0.51, 0.44, beat, 0.23, out)
+    }
+  } else if (kind === 'fire') {
+    note(148, 42, 0.17, t, 0.9, out)
+    for (let i = 0; i < 7; i++) {
+      puff(268 + rng() * 115, 0.65, 0.9, t + i * 0.138, 0.62, out, 0.09)
+      puff(1280 + rng() * 770, 0.74, 0.24, t + i * 0.138, 0.4, out, 0.064)
+    }
+  } else if (kind === 'roar' || kind === 'inhale') {
+    const dragon = kind === 'inhale'
+    const throat = filter('lowpass', dragon ? 580 : 426, 1.2, out)
+    const hz = dragon ? 52 : 93
+    for (let i = 0; i < 16; i++) {
+      const f = hz * (1 + 0.35 * Math.sin(i * 0.27) + 0.14 * rng())
+      note(f, f * 0.72, 0.077, t + i * 0.061, 0.31, throat, 'sawtooth', 0.038)
+    }
+    puff(251, 1.34, 1.35, t, 1.6, out, 0.21)
+    puff(dragon ? 1230 : 490, 0.91, 0.44, t + 0.19, 0.84, out, dragon ? 0.92 : 0.24)
+  }
+}
+
 export function creature(k, x, z) {
   if (!ac || !listener || mute || listener.cave > 0.45) return
   let t = ac.currentTime,

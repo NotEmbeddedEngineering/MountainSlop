@@ -15,6 +15,7 @@ import {
 import { Batch } from '../render/batch.js'
 import { scene, camera, geometry, U, basic } from '../render/view.js'
 import { animalRig, pose } from './fauna.js'
+import { bearGround, bearStep } from '../play/encounters.js'
 export const species = [
   {
     id: 'deer',
@@ -26,7 +27,7 @@ export const species = [
     id: 'bear',
     name: 'Niedźwiedź brunatny',
     desc: 'Wysoki garb poruszał się powoli ponad trawami. Z tej odległości słychać było niskie pomruki.',
-    hint: 'Przy zachodnim brzegu stawu lub w zakolu potoku.',
+    hint: 'Na zachodnim brzegu stawu i nad potokiem. Obserwuj z daleka przez lornetkę.',
   },
   {
     id: 'lynx',
@@ -45,6 +46,12 @@ export const species = [
     name: 'Lis rudy',
     desc: 'Biały koniec ogona mignął nad trawą. Lis przystanął przy trzcinach, nasłuchiwał przez chwilę i ruszył dalej.',
     hint: 'Blisko pomostu nad Żabim Stawkiem lub na polanie pod wieżą.',
+  },
+  {
+    id: 'dragon',
+    name: 'Smok Wawelski',
+    desc: 'Najpierw poczułem gorący podmuch. Potem na sklepieniu Sali Echa przemknął cień dwóch ogromnych skrzydeł. W świetle lamp łuski miały kolor malachitu.',
+    hint: 'Nasłuchuj uderzeń skrzydeł w korytarzach za Salą Echa.',
   },
 ]
 const rng = random(129)
@@ -85,6 +92,7 @@ function critter(k, x, z, yaw, s) {
     H,
     x,
     z,
+    yaw0: yaw,
     x0: x,
     z0: z,
     yaw,
@@ -160,60 +168,84 @@ function canSee(a, d, player) {
   }
   return true
 }
-export function animalStep(t, dt, p, scan, register, call) {
-  for (let a of beasts) {
-    let { x, z, k, root, spine, model, bones } = a,
-      d = hyp(p.x - x, p.z - z),
-      fast = d < [6.6, 4.7, 6, 6, 6.1][k],
-      home = hyp(x - a.x0, z - a.z0)
+export function resetBears() {
+  for (const a of beasts) {
+    if (a.k !== 1) continue
+    a.action = null
+    a.rage = 0
+    a.alerted = a.hit = false
+    a.x = a.x0
+    a.z = a.z0
+    a.target = a.yaw = a.yaw0
+    a.pace = a.velocity = 0
+    a.until = 4
+  }
+}
+
+function roam(a, p, d, dt, call) {
+  const { x, z, k } = a
+  const fast = d < [6.6, 0, 6, 6, 6.1][k]
+  const home = hyp(x - a.x0, z - a.z0)
+  a.until -= dt
+  if (fast) {
+    a.target = Math.atan2(x - p.x, z - p.z)
+    a.pace = [5.5, 0, 5, 4, 5.6][k]
+    a.until = 0.75
+  } else if (a.until <= 0) {
+    a.until = 2.8 + rng() * 4.6
+    a.pace = a.pace > 0.1 ? 0 : 0.45 + rng() * 0.44
+    a.target = home > 8 ? Math.atan2(a.x0 - x, a.z0 - z) + (rng() - 0.5) : a.yaw + (rng() - 0.5) * 4
+    if (d < 26 && rng() < 0.35) call(k, x, z)
+  }
+  if (home > 17.5 && !fast) {
+    a.target = Math.atan2(a.x0 - x, a.z0 - z)
+    a.pace = 1.12
+  }
+  a.yaw +=
+    Math.atan2(Math.sin(a.target - a.yaw), Math.cos(a.target - a.yaw)) *
+    Math.min(1, dt * (fast ? 6 : 2.9))
+  a.velocity = mix(a.velocity, a.pace, clamp(dt * 3.1))
+  const step = a.velocity * dt
+  const nx = x + Math.sin(a.yaw) * step,
+    nz = z + Math.cos(a.yaw) * step
+  const valid =
+    k === 1
+      ? bearGround(nx, nz)
+      : water(nx, nz) < height(nx, nz) - 0.01 && slope(nx, nz) < (k === 3 ? 2.36 : 1.19)
+  if (valid && dist(nx, nz, hut) > 11 && hyp(nx - a.x0, nz - a.z0) < Math.max(24, home)) {
+    a.x = nx
+    a.z = nz
+  } else if (a.pace) {
+    a.target = Math.atan2(a.x0 - x, a.z0 - z)
+    a.pace = 0.7
+    a.velocity = 0
+  }
+}
+
+export function animalStep(t, dt, p, scan, register, call, sound) {
+  let threat
+  const magnification = Math.tan((34 * Math.PI) / 180) / Math.tan((camera.fov * Math.PI) / 360)
+  const reach = p.zoom ? Math.min(165, 27 + 12 * magnification) : 27
+  for (const a of beasts) {
+    const { z, k, root, spine, model, bones } = a
+    const d = hyp(p.x - a.x, p.z - a.z)
     root.visible = d < 175
-    if (!root.visible) continue
+    if (!root.visible) {
+      if (k === 1) a.alerted = false
+      continue
+    }
     if (scan && dt > 0) {
-      a.until -= dt
-      if (fast) {
-        a.target = Math.atan2(x - p.x, z - p.z)
-        a.pace = [5.5, 2.8, 5, 4, 5.6][k]
-        a.until = 0.75
-      } else if (a.until <= 0) {
-        a.until = 2.8 + rng() * 4.6
-        a.pace = a.pace > 0.1 ? 0 : 0.45 + rng() * 0.44
-        a.target = home > 8 ? Math.atan2(a.x0 - x, a.z0 - z) + (rng() - 0.5) : a.yaw + (rng() - 0.5) * 4
-        if (d < 26 && rng() < 0.35) call(k, x, z)
-      }
-      const magnification = Math.tan((34 * Math.PI) / 180) / Math.tan((camera.fov * Math.PI) / 360)
-      const reach = p.zoom ? Math.min(165, 27 + 12 * magnification) : 27
+      if (k === 1) threat = bearStep(a, p, dt, sound) || threat
+      if (!a.action) roam(a, p, d, dt, call)
       if (d < reach && canSee(a, d, p)) register(species[k], a)
     }
-    if (home > 17.5 && !fast) {
-      a.target = Math.atan2(a.x0 - x, a.z0 - z)
-      a.pace = 1.12
-    }
-    a.yaw +=
-      Math.atan2(Math.sin(a.target - a.yaw), Math.cos(a.target - a.yaw)) *
-      Math.min(1, dt * (fast ? 6 : 2.9))
-    a.velocity = mix(a.velocity, a.pace, clamp(dt * 3.1))
-    let u = Math.sin(a.yaw),
-      v = Math.cos(a.yaw),
-      step = a.velocity * dt,
-      nx = x + u * step,
-      nz = z + v * step
-    if (
-      water(nx, nz) < height(nx, nz) - 0.01 &&
-      slope(nx, nz) < (k === 3 ? 2.36 : 1.19) &&
-      dist(nx, nz, hut) > 11 &&
-      hyp(nx - a.x0, nz - a.z0) < 24
-    ) {
-      a.x = nx
-      a.z = nz
-    } else if (a.pace) {
-      a.target = Math.atan2(a.x0 - x, a.z0 - z)
-      a.pace = 0.7
-      a.velocity = 0
-    }
-    let walk = clamp(a.velocity * 1.7)
+    const u = Math.sin(a.yaw),
+      v = Math.cos(a.yaw)
+    const walk = clamp(a.velocity * 1.7)
     const rush = clamp((a.velocity - 0.8) / 3)
     const stride = clamp(a.velocity / (1.59 * a.H), 0.15, 1.67)
-    a.phase += dt * (1.1 + 6.28 * stride)
+    const gallop = a.rage ? 21 : 17
+    a.phase += dt * (a.action === 'charge' ? gallop : a.action === 'chase' ? 15 : 1.1 + 6.28 * stride)
     root.position.set(a.x, height(a.x, a.z) + 0.024, a.z)
     root.rotation.y = a.yaw
     let grade = height(a.x + u * 0.44, a.z + v * 0.44) - height(a.x - u * 0.44, a.z - v * 0.44)
@@ -233,6 +265,43 @@ export function animalStep(t, dt, p, scan, register, call) {
       clamp(Math.atan2(Math.sin(angle), Math.cos(angle)), -0.8, 0.8) * look +
       0.16 * Math.sin(t * 0.77 + a.x0)
     pose(a, t + z * 0.13, walk, rush, nod, turn)
+    if (model.jaw !== undefined) {
+      const open =
+        a.action === 'roar'
+          ? Math.sin((Math.PI * a.timer) / a.duration)
+          : a.action === 'charge'
+            ? 0.56
+            : a.action === 'chase'
+              ? 0.39
+              : 0
+      bones[model.jaw].rotation.x = open * (a.rage ? 0.91 + 0.045 * Math.sin(t * 19) : 0.59)
+    }
+    if (a.rage) {
+      // Short, asymmetric head shakes and a low, rolling gallop.
+      const shake = Math.sin(t * 19) * Math.sin(t * 7.3)
+      bones[1].rotation.y += shake * (a.action === 'roar' ? 0.43 : 0.15)
+      bones[2].rotation.x += 0.093 * Math.sin(t * 16)
+      spine.rotation.z += 0.084 * Math.sin(a.phase + t * 5)
+      spine.position.y += 0.047 * walk * Math.sin(a.phase)
+      if (a.action === 'chase') spine.rotation.z += a.side * 0.13
+    }
+    if (a.action === 'roar') {
+      const rise = Math.sin((Math.PI * a.timer) / a.duration) * (a.rage ? 1.27 : 1)
+      bones[0].rotation.x -= 0.46 * rise
+      bones[1].rotation.x += 0.27 * rise
+      bones[2].rotation.x += 0.15 * rise
+      for (const j of model.legs) {
+        const front = model.bones[j][4] > 0
+        bones[j].rotation.x += (front ? -0.12 : 0.46) * rise
+      }
+    } else if (a.action === 'charge') {
+      bones[1].rotation.x += a.rage ? 0.24 : 0.15
+      spine.position.y += 0.083 * Math.sin(a.phase)
+    } else if (a.hit && a.duration - a.timer < 0.46) {
+      const swipe = Math.sin((Math.PI * (a.duration - a.timer)) / 0.46)
+      bones[model.legs[1]].rotation.x -= 1.25 * swipe
+      bones[1].rotation.x -= 0.25 * swipe
+    }
     for (const j of model.legs) {
       const [, , x0, , z0] = model.bones[j]
       const local = { x: x0, z: z0 }
@@ -271,6 +340,7 @@ export function animalStep(t, dt, p, scan, register, call) {
     m.rotation.y = t * 1.21
     m.scale.y = Math.sin(t * 24 + x)
   }
+  return threat
 }
 export function motes() {
   let p = []

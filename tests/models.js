@@ -23,6 +23,9 @@ function fauna() {
   let cursor = 4 + view.getUint32(0, true)
   const species = JSON.parse(new TextDecoder().decode(bytes.subarray(4, cursor)))
   assert.equal(species.length, 5)
+  const bear = species[1]
+  assert.equal(bear.bones[bear.jaw][0], 'Żuchwa')
+  assert.equal(bear.bones[bear.bones[bear.jaw][1]][0], 'Głowa')
   for (const { count, size, bones, walk, legs } of species) {
     assert.equal(legs.length, 4)
     assert.ok(count > 100 && size > 300 && walk.length > 8)
@@ -39,6 +42,8 @@ function fauna() {
 
 export function collections() {
   fauna()
+  const dragon = readPack(asset('smok'))
+  for (const key of ['body', 'head', 'jaw', 'tail', 'tip', 'left', 'right']) inspect(dragon[key])
   const broadleaf = readPack(asset('lisciaste')),
     fallen = readPack(asset('wykroty'))
   for (const key of ['beech', 'birch']) {
