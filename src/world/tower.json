@@ -1,0 +1,5 @@
+{
+  "x": -180, "z": 175, "base": 46, "rise": 15.4,
+  "turns": 2, "perTurn": 48, "openingSteps": 12,
+  "inner": 1.65, "outer": 4.02, "frame": 4.77, "deck": 5.4
+}

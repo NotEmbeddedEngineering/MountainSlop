@@ -4,8 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.cjs",
-    "test": "node routecheck.cjs"
+    "build": "node tools/build.cjs",
+    "test": "node tests/routecheck.cjs",
+    "check": "npm test && node tools/build.cjs --check"
   },
   "dependencies": {
     "@fontsource/alegreya": "^5.3.1",

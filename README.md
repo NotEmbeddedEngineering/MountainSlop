@@ -4,7 +4,7 @@ Pierwszoosobowa gra 3D o przejściu od Modrego Stawu na Wielką Turnię (2148 m 
 
 ## Uruchomienie
 
-Otwórz plik **Cicha Gran.html** w aktualnym Chrome lub Edge z dostępnym WebGL 2. Gotowa gra działa offline. Uruchomienie nie wymaga Node.js ani serwera. Po kliknięciu „Wyrusz na szlak” gra przejmuje wskaźnik myszy i włącza dźwięk. Jeżeli przeglądarka nie przejmie wskaźnika, przeciągnij widok myszą albo użyj strzałek. Na słabszym sprzęcie wybierz Ustawienia → Grafika → Oszczędna.
+Otwórz plik [**index.html**](index.html) w aktualnym Chrome lub Edge z dostępnym WebGL 2. Gotowa gra działa offline. Uruchomienie nie wymaga Node.js ani serwera. Po kliknięciu „Wyrusz na szlak” gra przejmuje wskaźnik myszy i włącza dźwięk. Jeżeli przeglądarka nie przejmie wskaźnika, przeciągnij widok myszą albo użyj strzałek. Na słabszym sprzęcie wybierz Ustawienia → Grafika → Oszczędna.
 
 ## Wędrówka
 
@@ -14,7 +14,8 @@ Otwórz plik **Cicha Gran.html** w aktualnym Chrome lub Edge z dostępnym WebGL 
 | Mysz lub strzałki | Rozejrzyj się |
 | Shift + kierunek | Biegnij |
 | Spacja + kierunek | Wspinaj się po stromym stoku |
-| G | Przełączaj prowadzenie przez schronisko, obok wodospadu i prosto na szczyt |
+| Przytrzymaj Spację przy schodach | Włącz prowadzenie na taras lub w dół wieży. Puść, aby przejąć sterowanie |
+| G | Zmień trasę między schroniskiem, wodospadem, Kamiennymi Wrotami i kierunkiem na szczyt. W jaskini zmień cel kompasu |
 | M | Otwórz mapę. Kliknij szlak w panelu, wybierz nazwane miejsce albo postaw własny punkt |
 | N | Włącz noc lub przywróć poprzedni tryb światła |
 | L | Włącz lub wyłącz latarkę |
@@ -27,13 +28,31 @@ Otwórz plik **Cicha Gran.html** w aktualnym Chrome lub Edge z dostępnym WebGL 
 | F | Przełącz tryb pełnoekranowy |
 | Esc lub P | Wstrzymaj grę i zwolnij mysz |
 
-Na ekranie dotykowym lewy drążek steruje ruchem. Przeciągnij palcem po prawej stronie, żeby się rozejrzeć. Trzymaj strzałkę, żeby biec albo się wspinać. Użyj ikon lornetki, aparatu i mapy. Przyciski dotykowe przetestowano w emulacji przeglądarki.
+Na ekranie dotykowym lewy drążek steruje ruchem. Przeciągnij palcem po prawej stronie, żeby się rozejrzeć. Trzymaj strzałkę, żeby biec albo się wspinać. Przy schodach strzałka włącza prowadzenie. Zbliżenie lornetki regulujesz przyciskami − i +.
 
 Czerwony szlak biegnie przez schronisko, niebieski obok wodospadu. Na Hali Świstaków trasy się łączą. Dalej wypatruj tyczek i łańcuchów, przy których zużywasz mniej sił. Zatrzymaj się na chwilę, by odzyskać wytrzymałość. W głębokiej wodzie postać zacznie płynąć. Żółty szlak schodzi wzdłuż potoku do biwaku. Zielone odnogi wiodą do wieży na Bukowcu, Kamiennych Wrót i Żabiego Stawku.
 
+Na Bukowiec idź zieloną odnogą z zachodniego brzegu stawu. Wejście jest od południa, między dwiema latarniami. Schody biegną w prawo i wykonują dwa obroty. Na tarasie podejdź do otworu w podłodze od strony ostatniego stopnia, żeby zejść. Gra podpowie, kiedy można przytrzymać spację. Po drodze możesz puścić klawisz i przejść resztę samodzielnie.
+
+W potoku nurt znosi pływaka zgodnie z zakolami. Można przepłynąć pod kładką. W czasie opadów wypatruj rozchodzących się kręgów na stawie. Wysoko w górach deszcz przechodzi w śnieg.
+
+Pełna doba w grze trwa około 17 minut ruchu zegara gry. W Ustawieniach znajdziesz też stałe oświetlenie dzienne, złotą godzinę, zmierzch, noc i świt. Po zmianie pory słońce i księżyc przemieszczają się przez kilka sekund. Ich położenie wpływa na światło, cienie i odbicia.
+
 Kompas domyślnie wskazuje szczyt w linii prostej. W trybie prowadzenia po szlaku pokazuje kierunek najbliższego odcinka i szacowaną długość pozostałej trasy. Możesz zejść z drogi w każdej chwili. Jeśli utkniesz, otwórz menu pauzy i wybierz powrót na polanę lub do miejsca odpoczynku.
 
-W dzienniku czeka 11 miejsc i 5 gatunków zwierząt. Zwierzęta wpisują się do dziennika, gdy znajdą się w polu widzenia z bliska lub przez lornetkę. W ustawieniach można niezależnie zmieniać pogodę, światło, czułość myszy, ruch kamery, głośność i muzykę.
+W dzienniku czeka 16 miejsc i 5 gatunków zwierząt. Zwierzęta wpisują się do dziennika, gdy znajdą się w polu widzenia z bliska lub przez lornetkę. W ustawieniach można niezależnie zmieniać pogodę, światło, czułość myszy, ruch kamery, głośność i muzykę.
+
+## Grota pod Wrotami
+
+Na polanie otwórz mapę klawiszem **M** i wybierz **Kamienne Wrota**. Za skalnym łukiem idź do latarni, włącz latarkę (**L**) i zejdź do Sali Echa. **M** pokazuje teraz plan podziemi z profilem wysokości. Kliknij nazwę miejsca albo zmieniaj cel klawiszem **G**. Złota linia prowadzi przez korytarze, a kompas podpowiada kierunek na zakrętach.
+
+Na północnym wschodzie znajdziesz ślepą odnogę z torami. Dwie drogi na zachód łączą się przed Szafirowym Stawem. Dalej słychać szum wodospadu. Drugie wejście znajduje się za Srebrną Siklawą, około 48 metrów poniżej pierwszego. Możesz przez nie wyjść do doliny lub wpłynąć od strony jeziora.
+
+| Stara Sztolnia | Szafirowy Staw | Biwak nad Zakolem |
+| --- | --- | --- |
+| ![Wózek w bocznym korytarzu](media/sztolnia.jpg) | ![Kręgi na wodzie w komorze kryształów](media/szafirowy-staw.jpg) | ![Ognisko i namiot nocą](media/biwak.jpg) |
+
+Przy biwaku warto zostać do nocy. Ognisko oświetla płótno namiotu, a w deszczu obok trzasku drewna słychać syk kropel. W podziemiach nasłuchuj echa i kapania ze sklepienia.
 
 ## Zapisy i zdjęcia
 
@@ -41,25 +60,53 @@ Postęp, ustawienia i do ośmiu zdjęć są przechowywane lokalnie przez przegl�
 
 ## Budowanie ze źródeł
 
-Rozpakuj archiwum i uruchom w katalogu z plikiem package.json następujące polecenia. Projekt sprawdzono przy użyciu Node.js 22 i npm 10. Pierwsze pobranie zależności może wymagać internetu.
+W katalogu z plikiem `package.json` uruchom poniższe polecenia. Projekt sprawdzono w Node.js 22.24 i npm 10. Pierwsze pobranie zależności może wymagać internetu.
 
 ```sh
 npm ci
-npm test
 npm run build
+npm run check
 ```
 
-Gotowy plik znajdziesz w `dist/Cicha Gran.html`. Otwórz go w przeglądarce. Plik `ui.html` jest szablonem kompilatora.
+Budowanie aktualizuje główny `index.html`. Plik zawiera kod, modele wieży i wyposażenia jaskini, kroje pisma i licencje. Zmiany wprowadzaj w źródłach, ponieważ następne budowanie nadpisze ręczną edycję gotowego pliku.
 
-Testy przechodzą obie trasy do flagi, sprawdzają dojścia do czterech pobocznych celów, obie trasy z prowadzeniem kompasu, wejście do schroniska i pływanie. Symulacja korzysta z tych samych wysokości, przeszkód i fizyki co gra. Nie wymaga akceleracji graficznej.
+`npm test` symuluje obie trasy do flagi, cztery boczne szlaki, przejście z kompasem, wejście do schroniska, prowadzenie na wieży oraz swobodne wejście i zejście. Sprawdza dojście do groty, obie odnogi, boczną sztolnię oraz przejście między Kamiennymi Wrotami a Siklawą w obie strony. Kontroluje też zgodność stopni z wyeksportowanym modelem, spadki ścieżek, kierunek przepływu wody, pływanie pod mostem i ciągłość ruchu nieba. Testy działają bez GPU. `npm run check` wykonuje te testy i sprawdza aktualność pliku gry.
 
 ## Struktura projektu
 
-- `terrain.js` generuje siatkę wysokości, cieki wodne, szlaki, łańcuchy i miejsca do odkrycia. Jedna jednostka świata to metr. Północ jest skierowana wzdłuż ujemnej osi Z.
-- `view.js` zawiera materiały, cienie i oświetlenie. `water.js` i `weather.js` odpowiadają za wodę, odbicia, ślady i opady.
-- `nature.js` buduje roślinność i grupuje powtarzalną geometrię. `landmarks.js` oraz `backcountry.js` zawierają budowle i szczegóły doliny. `wildlife.js` odpowiada za modele i ruch zwierząt.
-- `hike.js` obsługuje ruch, strome podejścia i kolizje. `guide.js` i `atlas.js` wyznaczają wskazania kompasu oraz rysują mapę.
-- `sound.js` generuje muzykę i dźwięki otoczenia przez Web Audio API. `game.js` łączy sterowanie, widoki, dziennik i zapis gry.
-- `ui.html` i `style.css` definiują interfejs. `build.cjs` osadza kod, kroje pisma i licencje w jednym pliku HTML.
+- `src/main.js` łączy scenę, sterowanie, menu i pętlę gry.
+- `src/world/` zawiera teren, profile szlaków, bieg rzeki, zegar nieba oraz geometrię wieży i korytarzy jaskini. Jednostką jest metr. Północ biegnie wzdłuż ujemnej osi Z.
+- `src/play/` odpowiada za ruch, kompas, dźwięk i zapis.
+- `src/render/` zawiera czytnik modeli z Blendera, materiały, cienie, odbicia, pogodę i narzędzia łączenia geometrii.
+- `src/scene/` zawiera modele świata, zwierzęta, tabliczki, biwak oraz wnętrze groty.
+- `src/ui/` zawiera mapy doliny i jaskini, szablon i style interfejsu.
+- `tools/build.cjs` buduje grę. Testy znajdują się w `tests/`.
+- `media/` zawiera ujęcia z gry i archiwalny film z poprzedniej wersji.
 
-Krajobraz, modele, animacje oraz dźwięki powstają z kodu. Gra wykorzystuje Three.js (MIT), Alegreya i Manrope (SIL Open Font License). Pełne licencje dołączono w elemencie `template#licencje` gotowego pliku HTML. Dane gry nie są wysyłane do sieci.
+## Modele z Blendera
+
+[Model Bukowca](art/Bukowiec.blend) ma osobne elementy konstrukcji, schodów, dachu i balustrad. Gotowa siatka `src/scene/bukowiec.mesh` jest w repozytorium, więc do zwykłego budowania gry wystarczy Node.js.
+
+Wymiary schodów w `src/world/tower.json` są wspólne dla fizyki i generatora `art/bukowiec.py`. Po zmianie parametrów można odtworzyć oba pliki w Blenderze 4.3. Wykonaj polecenie z katalogu projektu. Generator zastąpi także model `.blend`, więc ręczne modyfikacje zapisz wcześniej pod inną nazwą.
+
+```sh
+blender --background --python art/bukowiec.py
+npm run build
+npm run check
+```
+
+[Grota.blend](art/Grota.blend) zawiera lampę górniczą, wózek z urobkiem, kryształy i nacieki. Generator odtwarza ten plik oraz cztery siatki w `src/scene/`. Zapisz własne zmiany w osobnym pliku przed ponownym uruchomieniem generatora.
+
+```sh
+blender --background --python art/grota.py
+npm run build
+npm run check
+```
+
+Przebieg korytarzy, rozstaw lamp i położenie kryształów można zmieniać w `src/world/cave.js`. Na podstawie tych danych gra tworzy sklepienie, podłoże, kolizje i mapę. Materiały skał, ścieżek, ściółki i śniegu powstają w `src/render/surfaces.js`.
+
+[Woda.blend](art/Woda.blend) zawiera trzy stawy, oba cieki i 21 warstw Siklawy. Blender tworzy siatki z profili terenu pobieranych przez `art/water-profile.mjs`. Punktowy atrybut `flow` przechowuje położenie w przekroju, czas przepływu lub fazę spadania oraz numer warstwy. Gra animuje te siatki i dodaje odbicia, pianę i rozbryzgi. Widok w Blenderze pokazuje geometrię w spoczynku.
+
+Polecenie `blender --background --python art/woda.py` wymaga Node.js w PATH i zastępuje plik Blendera oraz siatki `valley.mesh`, `siklawa.mesh` i `sapphire.mesh`. Potem wykonaj `npm run build` i `npm run check`.
+
+Gra korzysta z Three.js (MIT), Alegreya i Manrope (SIL Open Font License). Pełne licencje znajdują się w elemencie `template#licencje` gotowego HTML. Gra działa lokalnie i nie wysyła danych do sieci.
