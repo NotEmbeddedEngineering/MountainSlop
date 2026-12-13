@@ -1,6 +1,21 @@
+# Dependencies and build outputs
 node_modules/
-.work/
 dist/
+.work/
+
+# Electron
+/desktop/node_modules/
+/desktop/dist/
+
+# Local editor settings
+.vscode/
+.idea/
+.vs/
+*.code-workspace
+*.swp
+*.swo
+
+# Blender, Python and OS files
 *.blend[0-9]*
 __pycache__/
 *.log
