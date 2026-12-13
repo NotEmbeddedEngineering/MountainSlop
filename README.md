@@ -98,7 +98,13 @@ Budowanie aktualizuje główny `index.html`. Plik zawiera kod, modele wieży i w
 - `src/scene/` zawiera modele świata, zwierzęta, tabliczki, biwak oraz wnętrze groty.
 - `src/ui/` zawiera mapy doliny i jaskini, szablon i style interfejsu.
 - `tools/build.cjs` buduje grę. Testy znajdują się w `tests/`.
-- `media/` zawiera ujęcia z gry i archiwalny film z poprzedniej wersji.
+- `media/` zawiera ujęcia z gry.
+
+## Film z gry
+
+Po publikacji nagrania dodamy tutaj odnośnik do filmu w [GitHub Releases](https://github.com/NotEmbeddedEngineering/MountainSlop/releases) lub na YouTube.
+
+<!-- Replace the paragraph above with a direct link once the video is published. -->
 
 ## Modele z Blendera
 
