@@ -220,6 +220,21 @@ button:active {
   right: var(--edge);
   top: var(--edge);
 }
+#display-status {
+  display: none;
+  position: fixed;
+  top: calc(var(--edge) + 56px);
+  right: var(--edge);
+  max-width: min(250px, 85vw);
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #0b211fdc;
+  color: #f4f3e4;
+  font-size: 13px;
+}
+body[data-mode='home'] #display-status:not(:empty) {
+  display: block;
+}
 #phones {
   color: #f4f3e4d9;
   left: 7.15vw;

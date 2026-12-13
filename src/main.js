@@ -37,6 +37,7 @@ import { skyClock, targetAngle, isNight, restUntil } from './world/sky.js'
 import { makeCave, caveFrame } from './scene/cave.js'
 import { caveGuide, cavePlaces } from './world/cave.js'
 import { undergroundMap } from './ui/cave-map.js'
+import { pointerLock } from './ui/pointer-lock.js'
 const advanceSky = skyClock()
 const $ = (s) => document.querySelector(s),
   all = (s) => [...document.querySelectorAll(s)],
@@ -56,8 +57,10 @@ let mode = 'loading',
 let keys = {},
   held = false,
   thumb = { x: 0, z: 0 },
-  lockPending = false,
+  fullscreenPending = false,
   drag = false,
+  finger = null,
+  fp = [0, 0],
   toastTime = 0,
   queued = [],
   savedAt = 0,
@@ -158,6 +161,10 @@ function save() {
 function queue(text, seconds = 3) {
   queued.push([text, seconds])
 }
+function inputNotice(text) {
+  $('#toast').textContent = text
+  toastTime = 4
+}
 function discover(item, beast) {
   if (p.seen[item.id]) return
   p.seen[item.id] = Math.round(p.seconds) + 1
@@ -206,9 +213,10 @@ function setMode(m) {
   $('#modal').hidden = ['play', 'home', 'loading'].includes(m)
   if (m !== 'play') {
     if (p) p.stairGuide = 0
-    if (document.pointerLockElement) document.exitPointerLock()
+    mouseLock.release()
     keys = {}
     drag = false
+    finger = null
     held = false
     thumb = { x: 0, z: 0 }
     $('#knob').style.transform = ''
@@ -243,34 +251,31 @@ function titleView() {
   $('#summit').style.left = (1 + pt.x) * 50 + '%'
   $('#summit').style.top = (1 - pt.y) * 50 - 0.69 + '%'
 }
-function capture() {
-  if (tap || document.pointerLockElement || lockPending) return
-  lockPending = true
-  try {
-    let req = $('#view').requestPointerLock()
-    if (req?.catch)
-      req
-        .catch(() => {
-          lockPending = false
-        })
-        .finally(() => (lockPending = false))
-    else lockPending = false
-  } catch {
-    lockPending = false
-  }
+const view = $('#view')
+const mouseLock = pointerLock(view, {
+  isPlaying: () => mode === 'play',
+  onLost: () => panel('pause'),
+  onError: () => inputNotice('Nie udało się przejąć kursora. Przeciągnij widok myszą albo użyj strzałek.'),
+})
+function capture(event) {
+  // Start or the next canvas click provides its own activation after fullscreen.
+  if (fullscreenPending) return
+  if (!tap || ['mouse', 'pen'].includes(event?.pointerType)) mouseLock.capture(event)
 }
-function play() {
+function play(event) {
   setMode('play')
   document.activeElement?.blur()
-  capture()
   $('#hud').style.visibility = photo ? 'hidden' : 'visible'
   $('#toast').innerHTML = ''
   toastTime = 0
   updateHUD(0)
+  capture(event)
+  if (event?.code === 'Escape' && !tap)
+    inputNotice('Kliknij w widok, by przejąć kursor, lub użyj strzałek.')
   soundStart()
   duck(false)
 }
-function start(restart = false) {
+function start(event, restart = false) {
   let data = restart ? null : fresh
   p = Object.assign(walker(), data || {})
   // A pre-spiral save may be in the old tower's solid central frame.
@@ -296,10 +301,10 @@ function start(restart = false) {
   help = data ? 0 : 9
   oldLighting = -1
   savedAt = 0
-  play()
+  play(event)
   save()
 }
-function respawn() {
+function respawn(event) {
   let cp = p.checkpoint || [20, 101]
   p.x = cp[0]
   p.z = cp[1]
@@ -317,7 +322,7 @@ function respawn() {
   p.route = 0
   goal = p.done ? null : defaultGoal
   queued = []
-  play()
+  play(event)
   save()
 }
 function rest() {
@@ -657,40 +662,40 @@ function panel(m) {
     }
   }
 }
-function back() {
+function back(event) {
   if (mode === 'photo') {
     panel('book')
     return
   }
-  if (mode === 'pause' || mode === 'win' || source === 'play') play()
+  if (mode === 'pause' || mode === 'win' || source === 'play') play(event)
   else if (source === 'pause') panel('pause')
   else home()
 }
-function action(a) {
-  if (a === 'back') back()
+function action(a, event) {
+  if (a === 'back') back(event)
   else if (a === 'home') {
     save()
     home()
-  } else if (a === 'resume') play()
+  } else if (a === 'resume') play(event)
   else if (a === 'view') {
     p.yaw = pi - 0.038
     p.pitch = -0.357
     p.lift = 0
-    play()
+    play(event)
     queue('Wielka Turnia · ' + (tap ? 'Zrób zdjęcie aparatem' : 'Klawiszem C zrobisz zdjęcie'), 4.5)
-  } else if (a === 'new') start(true)
-  else if (a === 'respawn') respawn()
+  } else if (a === 'new') start(event, true)
+  else if (a === 'respawn') respawn(event)
   else panel(a)
 }
 function hypotGoal(g) {
   return hyp(g.x - p.x, g.z - p.z)
 }
-$('#start').onclick = () => start()
+$('#start').onclick = (event) => start(event)
 $('#back').onclick = back
 $('#fresh').onclick = () => panel('confirm')
 document.addEventListener('click', (e) => {
   let b = e.target.closest('[data-to]')
-  if (b) action(b.dataset.to)
+  if (b) action(b.dataset.to, e)
 })
 $('#audio').onclick = () => {
   soundStart()
@@ -698,14 +703,32 @@ $('#audio').onclick = () => {
   soundPref()
   store(optId, prefs)
 }
-async function full() {
+function fullscreenError() {
+  const text = 'Nie udało się zmienić trybu pełnoekranowego.'
+  if (mode === 'play') inputNotice(text)
+  else if (mode === 'home') $('#display-status').textContent = text
+}
+async function full(event) {
+  if (!event.isTrusted || fullscreenPending) return
+  fullscreenPending = true
   try {
     if (document.fullscreenElement) await document.exitFullscreen()
-    else await document.documentElement.requestFullscreen()
-  } catch {}
+    else if (document.fullscreenEnabled) await document.documentElement.requestFullscreen()
+    else fullscreenError()
+  } catch {
+    fullscreenError()
+  } finally {
+    fullscreenPending = false
+  }
 }
 $('#full').onclick = full
-if (!document.fullscreenEnabled) $('#full').hidden = true
+$('#full').hidden = !document.fullscreenEnabled
+document.addEventListener('fullscreenchange', () => {
+  $('#full').setAttribute('aria-pressed', String(!!document.fullscreenElement))
+  $('#display-status').textContent = ''
+  resetSize()
+})
+document.addEventListener('fullscreenerror', fullscreenError)
 function turn(dx, dy) {
   let sens = ((0.00204 * prefs.sense) / 90) * (p.zoom ? 1 / prefs.magnification : 1)
   p.yaw -= dx * sens
@@ -740,12 +763,13 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Escape') {
     if (e.repeat) return
     if (mode === 'play') panel('pause')
-    else if (mode !== 'home') back()
+    else if (mode !== 'home') back(e)
     return
   }
   if (mode === 'play') {
     e.preventDefault()
-    keys[e.code] = true
+    // Ignore repeats of keys that were cleared when the game paused.
+    if (!e.repeat) keys[e.code] = true
     if (zoomKey || keys.KeyQ) {
       if (['Equal', 'NumpadAdd'].includes(e.code)) magnify(0.5)
       if (['Minus', 'NumpadSubtract'].includes(e.code)) magnify(-0.5)
@@ -789,7 +813,7 @@ window.addEventListener('keydown', (e) => {
       store(optId, prefs)
       oldLighting = -1
     }
-    if (e.code === 'KeyF') full()
+    if (e.code === 'KeyF') full(e)
     if (e.code === 'KeyH') {
       photo = !photo
       $('#hud').style.visibility = photo ? 'hidden' : 'visible'
@@ -799,29 +823,26 @@ window.addEventListener('keydown', (e) => {
     ((mode === 'map' && e.code === 'KeyM') ||
       (mode === 'book' && (e.code === 'KeyJ' || e.code === 'Tab')))
   )
-    back()
-  else if (mode === 'home' && e.code === 'Enter' && document.activeElement === document.body) start()
+    back(e)
+  else if (!e.repeat && mode === 'home' && e.code === 'Enter' && document.activeElement === document.body)
+    start(e)
 })
 window.addEventListener('keyup', (e) => (keys[e.code] = false))
 window.addEventListener('blur', () => {
   if (mode === 'play') panel('pause')
 })
 window.addEventListener('pagehide', save)
-document.addEventListener('pointerlockchange', () => {
-  if (document.pointerLockElement && mode !== 'play') document.exitPointerLock()
-  else if (!document.pointerLockElement && mode === 'play' && !tap) panel('pause')
-})
 document.addEventListener('contextmenu', (e) => e.preventDefault())
 document.addEventListener('mousemove', (e) => {
-  if (mode === 'play' && (document.pointerLockElement || drag) && !tap) turn(e.movementX, e.movementY)
+  if (mode !== 'play') return
+  if (!(e.buttons & 1)) drag = false
+  if (document.pointerLockElement === view || drag) turn(e.movementX, e.movementY)
 })
 document.addEventListener('mouseup', (e) => {
   if (e.button === 0) drag = false
   if (e.button === 2) zoomKey = false
 })
-let finger = null,
-  fp = [0, 0]
-$('#view').onpointerdown = (e) => {
+view.onpointerdown = (e) => {
   if (mode !== 'play') return
   if (e.pointerType === 'touch') {
     finger = e.pointerId
@@ -831,17 +852,24 @@ $('#view').onpointerdown = (e) => {
   if (e.button === 2) zoomKey = true
   if (e.button === 0) {
     drag = true
-    capture()
+    capture(e)
   }
 }
-$('#view').onpointermove = (e) => {
+view.onpointermove = (e) => {
   if (mode === 'play' && finger === e.pointerId) {
     turn((e.clientX - fp[0]) * 2.4, (e.clientY - fp[1]) * 2.4)
     fp = [e.clientX, e.clientY]
   }
 }
-$('#view').onpointerup = $('#view').onpointercancel = (e) => {
+view.onpointerup = (e) => {
   if (e.pointerId === finger) finger = null
+}
+view.onpointercancel = (e) => {
+  if (e.pointerId === finger) finger = null
+  if (e.pointerType !== 'touch') {
+    drag = false
+    zoomKey = false
+  }
 }
 function joystick(e) {
   let r = $('#stick').getBoundingClientRect(),
