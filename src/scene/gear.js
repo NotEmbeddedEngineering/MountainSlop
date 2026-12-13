@@ -22,7 +22,7 @@ const material = new T.ShaderMaterial({
   vertexColors: true,
   side: T.DoubleSide,
   vertexShader: `
-    varying vec3 P,C;
+    varying vec3 P,C,cloth;
     uniform float grip;
     void main(){
       vec3 local=position;
@@ -35,12 +35,13 @@ const material = new T.ShaderMaterial({
       }
       P=(modelViewMatrix*vec4(local,1.)).xyz;
       C=color;
+      cloth=position;
       gl_Position=projectionMatrix*vec4(P,1.);
     }`,
   fragmentShader: `
     uniform vec3 sunLocal;
     uniform float night,cave,torch,white;
-    varying vec3 P,C;
+    varying vec3 P,C,cloth;
     void main(){
       vec3 n=normalize(cross(dFdx(P),dFdy(P))),view=normalize(-P);
       float rim=pow(1.-clamp(dot(view,n),0.,1.),3.);
@@ -57,9 +58,10 @@ const material = new T.ShaderMaterial({
       }
       // Only the small charge indicator is emissive.
       if(C.g>.99&&C.b<.8)c=vec3(.28,1.,.51);
+      vec2 thread=(cloth.xy+cloth.z*vec2(.57,-.62))*1730.;
+      float weave=sin(thread.x)*sin(thread.y)*(1.-smoothstep(1.,3.,length(fwidth(thread))));
       if(C.r>C.b+.07){
-        float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
-        c*=.93+.14*grain;
+        c*=1.+.055*weave;
       }
       gl_FragColor=vec4(c,1.);
     }`,

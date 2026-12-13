@@ -14,11 +14,27 @@ import {
   riverW,
   solid,
 } from '../world/terrain.js'
-import { scene, camera, basic, stoneMat, leaf, grass } from '../render/view.js'
+import {
+  scene,
+  camera,
+  basic,
+  stoneMat,
+  leaf,
+  grass,
+  timber,
+  needles,
+  leafy,
+  treeShadowLayer,
+  mat,
+} from '../render/view.js'
 import { readMesh } from '../render/mesh.js'
 import { Batch } from '../render/batch.js'
+import { windthrows } from './windthrow.js'
 const tau = Math.PI * 2
 const rng = random(11556)
+const grove = random(814362)
+// Radius at chest height for spruce, fir, stone pine, larch, beech and birch.
+const trunk = [0.31, 0.34, 0.4, 0.265, 0.41, 0.19]
 const tint = (c, f) => new T.Color(c).multiplyScalar(f)
 // Packed Blender collection, ordered by detail level then species (art/las.py).
 // The headless path simulator only needs the same transforms and collisions.
@@ -31,8 +47,16 @@ function collection(bytes) {
     const n = data.getUint32(offset, true),
       count = data.getUint32(offset + 4, true)
     const length = 8 + 9 * n + count * 2
-    meshes.push(readMesh(bytes.subarray(offset, offset + length)))
+    const g = readMesh(bytes.subarray(offset, offset + length))
     offset += length
+    if (meshes.length < 8) {
+      // The first two conifer levels carry normalised UV8 for the needle fan.
+      const uv = bytes.subarray(offset, offset + 2 * n)
+      if (uv.length !== 2 * n) throw Error('Niekompletne współrzędne igliwia')
+      g.setAttribute('uv', new T.BufferAttribute(uv, 2, true))
+      offset += uv.length
+    }
+    meshes.push(g)
   }
   if (meshes.length !== 19) throw Error('Niekompletny model lasu')
   return meshes
@@ -43,7 +67,12 @@ let forest = [],
   near = [],
   far = [],
   details = [],
+  casters = [],
+  prevYaw = 0,
+  prevHalf = 0,
   zoomed = false,
+  grassX = 998,
+  grassZ = 998,
   prevX = 998,
   prevZ = 998
 function inst(g, n, m) {
@@ -53,7 +82,7 @@ function inst(g, n, m) {
   scene.add(o)
   return o
 }
-function plant(x, z, s, k, rx = 0) {
+function plant(x, z, s, k, wild = false) {
   let y = height(x, z)
   if (clearing(x, z)) {
     rng()
@@ -63,16 +92,33 @@ function plant(x, z, s, k, rx = 0) {
     return
   }
   if (z > 43 && z < 110 && Math.abs(x - (29 + 0.49 * (110 - z))) < 2.8 + 0.146 * (110 - z)) return
+  // Broadleaf stands cluster in sheltered pockets. Older, thicker trees
+  // break the skyline without changing the random stream for the rest of the world.
+  if (wild) {
+    const shelter = noise(x * 0.034 + 26, z * 0.034) * 0.44 + 0.4
+    if (y < 64 && grove() < shelter * 0.49) {
+      k = grove() < 0.33 ? 5 : 4
+      s = Math.max(0.74, s * 0.97)
+    }
+    if (y < 76 && s > 1 && grove() < 0.14 && trail(x, z) > 5) s *= 1.33
+  }
   let obj = new T.Object3D()
   obj.position.set(x, y - 0.22 * s, z)
   obj.scale.set(s * (0.85 + rng() * 0.28), s, s)
-  obj.rotation.set(rx, rng() * tau, (rng() - 0.5) * 0.084)
+  obj.rotation.set(0, rng() * tau, (rng() - 0.5) * 0.084)
   obj.updateMatrix()
   let f = 0.67 + rng() * 0.54
-  forest.push({ x, z, mat: obj.matrix, kind: k, col: new T.Color(f, f, 0.98 * f) })
-  if (s > 0.49) solid(x, z, s * 0.2)
+  forest.push({
+    x,
+    z,
+    detail: 0.94 + grove() * 0.12,
+    mat: obj.matrix,
+    kind: k,
+    col: new T.Color(f, f, 0.98 * f),
+  })
+  solid(x, z, s * trunk[k])
 }
-export function outdoors(bytes, rock) {
+export function outdoors(bytes, rock, broadleaf, fallen) {
   const meshes = collection(bytes)
   for (let i = 0; i < 29500; i++) {
     let x = rng() * 866 - 433,
@@ -98,29 +144,29 @@ export function outdoors(bytes, rock) {
       continue
     if (z > 69 && z < 105 && x > -2 && x < 54) continue
     let k = rng() < 0.084 ? 3 : Math.floor(rng() * 3)
-    plant(x, z, (0.48 + rng() * 0.96) * (0.4 + 0.6 * ss(123, 85, y)), k)
+    plant(x, z, (0.48 + rng() * 0.96) * (0.4 + 0.6 * ss(123, 85, y)), k, true)
   }
   for (let [x, z, s, k] of [
     [10.2, 92.4, 1.42, 0],
     [14, 92.9, 1.02, 1],
-    [9, 94, 0.68, 3],
-    [16.4, 94.6, 0.6, 2],
+    [9, 94, 0.8, 5],
+    [16.4, 94.6, 0.77, 5],
     [13, 89, 1.32, 2],
     [10, 87, 0.66, 1],
-    [39.9, 100, 1.37, 2],
+    [39.9, 100, 1.37, 4],
     [42, 97, 0.85, 1],
     [41, 98, 0.74, 3],
     [42, 87, 0.69, 3],
-    [40, 89, 1.12, 1],
+    [40, 89, 1.12, 4],
     [42, 81, 0.98, 0],
     [48, 61, 1.07, 0],
-    [51, 57, 0.67, 3],
+    [51, 57, 0.88, 5],
     [51, 45, 1.1, 0],
     [74, 47, 1.35, 0],
     [75, 46, 0.71, 2],
     [51, 34, 0.86, 0],
     [70, 32, 1.3, 2],
-    [59, 29, 1.53, 1],
+    [59, 29, 1.53, 4],
     [53, 25, 1.2, 3],
     [-32, -84, 1, 0],
     [-36, -87, 0.75, 1],
@@ -128,9 +174,20 @@ export function outdoors(bytes, rock) {
     if (height(x, z) > water(x, z)) plant(x, z, s, k)
   }
   for (let k = 0; k < 4; k++) {
-    close.push(inst(meshes[k], 256, leaf))
-    near.push(inst(meshes[k + 4], 1350, leaf))
+    close.push(inst(meshes[k], 256, needles))
+    near.push(inst(meshes[k + 4], 1350, needles))
     far.push(inst(meshes[k + 8], 5200, leaf))
+  }
+  for (const key of ['beech', 'birch']) {
+    close.push(inst(broadleaf[key + '0'], 256, leafy))
+    near.push(inst(broadleaf[key + '1'], 1350, leafy))
+    far.push(inst(broadleaf[key + '2'], 5200, leaf))
+  }
+  for (const batch of [...close, ...near, ...far]) batch.userData.noShadow = true
+  for (const batch of near) {
+    const shadow = inst(batch.geometry, 1350, basic)
+    shadow.layers.set(treeShadowLayer)
+    casters.push(shadow)
   }
   for (let i = 0; i < 12; i++) {
     let b = new Batch()
@@ -209,8 +266,17 @@ export function outdoors(bytes, rock) {
     const mesh = i >= 2 && i <= 4 ? meshes[i + 10] : tuft(i)
     details.push(inst(mesh, i === 0 ? 16000 : 4100, i === 5 ? basic : grass))
   }
-  for (let i = 15; i < 19; i++) details.push(inst(meshes[i], 480, i === 15 || i === 16 ? grass : basic))
+  for (let i = 15; i < 19; i++)
+    details.push(inst(meshes[i], 480, i === 15 || i === 16 ? grass : i === 18 ? timber : basic))
   seedUnderstory()
+  birchLeaves()
+  details.push(inst(fallen.spruce, 128, timber), inst(fallen.pine, 128, timber))
+  const logs = windthrows(forest, deckZone)
+  for (const log of logs) {
+    const { x, z, mat, fresh } = log
+    understory.push({ x, z, mat, kind: fresh ? 10 : 11, col: tint(0xffffff, 0.91 + 0.2 * grove()) })
+  }
+  return logs
 }
 const deckZone = (x, z) =>
   (Math.abs(x - 3) < 10.3 && Math.abs(z - 99) < 1.9) ||
@@ -277,6 +343,39 @@ function seedUnderstory() {
   }
 }
 
+function birchLeaves() {
+  const birches = forest.filter((tree) => tree.kind === 5)
+  const b = new Batch(),
+    rand = random(13278)
+  const tip = [0, 0, 0.089],
+    mid = [0, 0.012, 0],
+    stem = [0, 0, -0.061]
+  for (const side of [-1, 1]) {
+    const a = [side * 0.038, 0, 0.01],
+      base = [side * 0.03, 0.005, -0.04]
+    b.tri(tip, mid, a, 0xffc42c)
+    b.tri(a, mid, base, 0xfba51d)
+    b.tri(mid, stem, base, 0xe68c16)
+  }
+  const flakes = inst(b.geo(), birches.length * 6, mat({ FLUTTER: 1 }))
+  flakes.userData.noShadow = true
+  const obj = new T.Object3D()
+  for (const tree of birches)
+    for (let j = 0; j < 6; j++) {
+      const angle = j * 2.4 + rand(),
+        radius = 1.1 + rand() * 1.72
+      const x = tree.x + Math.cos(angle) * radius + 1.4,
+        z = tree.z + Math.sin(angle) * radius
+      const h = height(x, z)
+      if (h < water(x, z) || slope(x, z) > 0.5 || deckZone(x, z)) continue
+      obj.position.set(x, h + 0.026, z)
+      obj.rotation.y = rand() * tau
+      obj.scale.setScalar(0.62 + rand() * 0.45)
+      obj.updateMatrix()
+      flakes.setMatrixAt(flakes.count++, obj.matrix)
+    }
+}
+
 function tuft(k) {
   let b = new Batch()
   if (k === 5) b.gem(0, 0.01, 0, 0.182, 0.098, 0.145, 0xa59884, 0.3, 0.06, 1)
@@ -308,15 +407,45 @@ function tuft(k) {
 export function updateForest(q, force = false) {
   let { x, z } = camera.position
   const optics = camera.fov < 40
-  if (!force && optics === zoomed && hyp(x - prevX, z - prevZ) < 9) return false
+  // Both the lake reflection and the main view share this horizontal cone.
+  // Widen it for the top corners when looking up, or the bottom ones looking down.
+  const yaw = camera.rotation.y,
+    pitch = Math.abs(camera.rotation.x)
+  const v = (camera.fov * Math.PI) / 360
+  const depth = Math.cos(pitch + v)
+  const half = depth <= 0 ? Math.PI : Math.atan2(camera.aspect * Math.sin(v), depth)
+  if (
+    !force &&
+    optics === zoomed &&
+    hyp(x - prevX, z - prevZ) < 2.5 &&
+    Math.abs(yaw - prevYaw) < 0.12 &&
+    Math.abs(half - prevHalf) < 0.08
+  )
+    return false
+  prevYaw = yaw
+  prevHalf = half
+  const fx = -Math.sin(yaw),
+    fz = -Math.cos(yaw)
+  const cutoff = Math.cos(Math.min(Math.PI, half + 0.23))
+  const groundUpdate = force || optics !== zoomed || hyp(x - grassX, z - grassZ) >= 9
   zoomed = optics
   prevX = x
   prevZ = z
-  for (let o of [...close, ...near, ...far, ...details]) o.count = 0
+  const trees = [...close, ...near, ...far]
+  for (const o of trees) o.count = 0
+  if (groundUpdate) for (const o of casters) o.count = 0
   for (let a of forest) {
-    let d = hyp(x - a.x, z - a.z)
+    const dx = a.x - x,
+      dz = a.z - z
+    const d = Math.sqrt(dx * dx + dz * dz)
+    if (groundUpdate && d < 235) {
+      const o = casters[a.kind]
+      if (o.count < o.instanceMatrix.count) o.setMatrixAt(o.count++, a.mat)
+    }
+    // Leave room for the widest crowns and for motion between list updates.
+    if (dx * fx + dz * fz < cutoff * d - 14) continue
     if (d > (q === 0 ? 320 : 535)) continue
-    const lodDistance = zoomed ? d * 0.61 : d
+    const lodDistance = d * a.detail * (zoomed ? 0.61 : 1)
     let o = (lodDistance < [21, 37, 48][q] ? close : lodDistance < [73, 121, 165][q] ? near : far)[
       a.kind
     ]
@@ -327,11 +456,17 @@ export function updateForest(q, force = false) {
       o.setColorAt(o.count++, a.col)
     }
   }
+  upload(trees)
+  if (!groundUpdate) return true
+  upload(casters)
+  grassX = x
+  grassZ = z
+  for (const o of details) o.count = 0
   let obj = new T.Object3D(),
     c = new T.Color()
   const r = [36, 53, 64][q]
   for (const a of understory) {
-    const range = a.kind === 9 ? r * 1.4 : r * 0.65
+    const range = a.kind >= 10 ? r * (zoomed ? 3.5 : 2.2) : a.kind === 9 ? r * 1.4 : r * 0.65
     if (Math.abs(a.x - x) > range || Math.abs(a.z - z) > range || hyp(a.x - x, a.z - z) > range) continue
     const o = details[a.kind]
     if (o.count < o.instanceMatrix.count) {
@@ -380,9 +515,17 @@ export function updateForest(q, force = false) {
         o.setColorAt(o.count++, c)
       }
     }
-  for (let o of [...close, ...near, ...far, ...details]) {
-    o.instanceMatrix.needsUpdate = true
-    if (o.instanceColor) o.instanceColor.needsUpdate = true
-  }
+  upload(details)
   return true
+}
+function upload(batches) {
+  for (const o of batches) {
+    if (!o.count) continue
+    for (const attr of [o.instanceMatrix, o.instanceColor]) {
+      if (!attr) continue
+      attr.clearUpdateRanges()
+      attr.addUpdateRange(0, o.count * attr.itemSize)
+      attr.needsUpdate = true
+    }
+  }
 }

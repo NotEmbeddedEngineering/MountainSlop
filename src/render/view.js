@@ -18,6 +18,9 @@ if (renderer) renderer.autoClear = true
 T.ColorManagement.enabled = false
 const depthRT = new T.WebGLRenderTarget(2048, 2048, { depthTexture: new T.DepthTexture(2048, 2048) })
 const sunCam = new T.OrthographicCamera(-112, 112, 112, -112, 1, 640)
+// A separate tree layer keeps off-screen shadow casters independent of the player's gaze.
+export const treeShadowLayer = 1
+sunCam.layers.enable(treeShadowLayer)
 const depthMat = new T.MeshBasicMaterial({ side: T.DoubleSide })
 const shPos = new T.Vector3(1e4, 0, 0),
   shMatrix = new T.Matrix4(),
@@ -46,9 +49,12 @@ for (let path of paths) {
 const track = new T.CanvasTexture(texC)
 track.flipY = false
 const p = (t) => ({ value: t })
+import { needleFan, leafClusters } from './sprays.js'
 import { createSurfaceAtlas, surfaceFunctions, surfaceShader } from './surfaces.js'
 export const U = {
   surfaceAtlas: p(createSurfaceAtlas()),
+  needleMap: p(needleFan()),
+  leafMap: p(leafClusters()),
   cave: p(0),
   time: p(0),
   sun: p(sun),
@@ -99,13 +105,40 @@ vec3 mist(vec3 col,vec3 pos){
 const vshader = `
 uniform float time;
 uniform mat4 matSun;
+#ifdef NEEDLES
+varying vec2 fanUV;
+#endif
+#ifdef WOODLAND
+uniform vec3 eye;
+varying vec3 treePos;
+#endif
 varying vec3 C,P,NS;
 varying vec4 shadowCoord;
 void main(){
  vec4 local=vec4(position,1.);
  C=color;
+ #ifdef NEEDLES
+ fanUV=uv;
+ #endif
  #ifdef USE_INSTANCING
+ #ifdef FLUTTER
+ // Each leaf has a fixed landing point, so walking or changing the zoom
+ // never moves the airborne litter with the camera.
+ vec3 landing=instanceMatrix[3].xyz;
+ float seed=fract(dot(landing.xz,vec2(.429,.837)));
+ float age=fract(time*(.062+.035*seed)+seed*31.);
+ float glide=min(1.,age*1.28);
+ float sway=time*(3.25+seed)+72.*seed;
+ float flutter=1.-smoothstep(.88,1.,glide);
+ float roll=(1.1*sin(sway)+age*14.)*flutter;
+ local.yz=mat2(cos(roll),sin(roll),-sin(roll),cos(roll))*local.yz;
+ local.xyz*=smoothstep(0.,.07,age)*(1.-smoothstep(.91,1.,age));
+ #endif
  local=instanceMatrix*local;
+ #ifdef FLUTTER
+ local.y+=(1.-glide)*(5.7+seed*1.6)+.14*sin(sway*1.7)*flutter;
+ local.xz+=vec2(.64*sin(sway*.85)-1.4*(1.-glide),.46*cos(sway*.79))*flutter;
+ #endif
  #ifdef USE_INSTANCING_COLOR
  C*=instanceColor;
  #endif
@@ -113,6 +146,12 @@ void main(){
  vec4 world=modelMatrix*local;
  P=world.xyz;
  NS=normal;
+ #ifdef WOODLAND
+ treePos=position;
+ #ifdef FALLEN
+ treePos=position.yxz;
+ #endif
+ #endif
  #ifdef ROCK
  NS=mat3(modelMatrix)*normal;
  #endif
@@ -121,7 +160,14 @@ void main(){
  #ifdef GRASS
  bend*=.25;
  #else
- bend*=bend*.0009;
+ // Lift low boughs and bend their tips back towards the trunk as the
+ // walker brushes past. The real eye also drives the reflected view.
+ vec2 branch=P.xz-instanceMatrix[3].xz;
+ float flex=smoothstep(.4,1.38,length(position.xz))*smoothstep(.48,1.36,position.y);
+ float touch=flex*(1.-smoothstep(.35,2.1,distance(eye,P)));
+ P.y+=.97*touch;
+ P.xz-=branch*(.23*touch);
+ bend=bend*bend*.00064+.048*flex;
  #endif
  P.x+=bend*(sin(P.z*.68+P.x*.42+time*1.77)+.4*sin(P.x*1.2+time*2.8));
  #endif
@@ -135,6 +181,16 @@ varying vec3 C,P,NS;
 varying vec4 shadowCoord;
 uniform sampler2D shadowMapT,track;
 uniform float shadowOn;
+#ifdef BROADLEAF
+uniform sampler2D leafMap;
+#endif
+#ifdef NEEDLES
+uniform sampler2D needleMap;
+varying vec2 fanUV;
+#endif
+#ifdef WOODLAND
+varying vec3 treePos;
+#endif
 ${surfaceFunctions}
 float shadow(float li){
  if(shadowOn<.5)return 1.;
@@ -156,16 +212,36 @@ float shadow(float li){
 }
 void main(){
  if(mirror>.5&&P.y<mirror-1.01)discard;
- #if defined(BREEZE) && !defined(GRASS)
- if(distance(cameraPosition,P)<1.9 && hash(floor(gl_FragCoord.xy))>smoothstep(.75,1.9,distance(cameraPosition,P)))discard;
- #endif
  vec3 n=normalize(cross(dFdx(P),dFdy(P)));
  vec3 c=C;
+ float coverage=1.;
+ #ifdef BROADLEAF
+ vec2 sprig=treePos.xy+treePos.z*vec2(.68,-.52);
+ vec4 canopy=texture2D(leafMap,sprig*.33);
+ // In both Blender leaf palettes the green channel exceeds blue by at
+ // least a quarter of its value. The bark and twigs are near neutral.
+ float foliage=smoothstep(.19,.27,(C.g-C.b)/max(.01,C.g));
+ float gaps=foliage*(1.-smoothstep(20.,57.,distance(eye,P)));
+ coverage=mix(1.,canopy.a,gaps);
+ c*=1.+(.53*canopy.g-.26)*gaps;
+ #endif
+ #ifdef NEEDLES
+ vec4 tuft=texture2D(needleMap,fanUV);
+ if(fanUV.y>0.){
+   float farBlend=smoothstep(34.,105.,distance(P,eye));
+   float density=mix(tuft.a,1.,farBlend*.47);
+   coverage=smoothstep(.15,.64,density);
+   c*=.86+.44*tuft.g;
+ }
+ #endif
  #ifdef GROUND
  if(P.x>=217.49&&P.x<220.&&P.y>=48.99&&length(vec2((P.z+58.5)/3.43,max(0.,P.y-51.)/3.6))<1.) discard;
  if(P.z<=-92.99&&P.z>-95.&&P.y>=.55&&length(vec2((P.x+21.)/2.95,max(0.,P.y-2.28)/3.28))<1.) discard;
  #endif
  ${surfaceShader}
+ #if defined(NEEDLES) || defined(BROADLEAF)
+ if(coverage<.32)discard;
+ #endif
  #ifdef GRASS
  n=normalize(vec3(n.x*.34,.93,n.z*.31));
  #endif
@@ -179,6 +255,15 @@ void main(){
  float sh=shadow(max(0.,dot(n,night>.5?moonDir:sun)));
  vec3 sunCol=mix(vec3(1.,.817,.57),vec3(.88,.9,.89),day);
  vec3 amb=vec3(.408,.482,.652)*(.78+.29*n.y);
+ #if defined(BREEZE) && defined(WOODLAND)
+ // Soft daylight filtering through the crown when looking into the sun.
+ float scatter=pow(max(0.,dot(normalize(P-eye),sun)),3.);
+ float frond=smoothstep(.04,.23,max(C.g-C.r,C.g-C.b));
+ amb+=vec3(.69,.78,.39)*frond*(.14+.41*scatter)*(.46+.54*sh);
+ #endif
+ #ifdef FALLEN
+ amb+=vec3(.112,.097,.074);
+ #endif
  #ifdef BREEZE
  light=light*.8+.17;
  amb*=1.08;
@@ -229,13 +314,14 @@ void main(){
  finalColor+=frost*ridge*max(0.,dot(n,sun))*.11*(1.-white)*(1.-night);
  finalColor=mix(finalColor,airTint*(1.-night*vec3(.84,.68,.49)),clamp(.24*horizon+cloud,0.,.9));
  #endif
- gl_FragColor=vec4(finalColor,1.);
+ gl_FragColor=vec4(finalColor,coverage);
 }`
 export function mat(defines = {}) {
   return new T.ShaderMaterial({
     defines,
     uniforms: U,
     vertexColors: true,
+    alphaToCoverage: !!(defines.NEEDLES || defines.BROADLEAF),
     side: T.DoubleSide,
     vertexShader: vshader,
     fragmentShader: fshader,
@@ -244,7 +330,10 @@ export function mat(defines = {}) {
 export const stoneMat = mat({ ROCK: 1 })
 export const basic = mat(),
   glow = mat({ GLOW: 1 }),
-  leaf = mat({ BREEZE: 1 }),
+  leaf = mat({ BREEZE: 1, WOODLAND: 1, DISTANT_TREE: 1 }),
+  leafy = mat({ BREEZE: 1, WOODLAND: 1, BROADLEAF: 1 }),
+  needles = mat({ BREEZE: 1, WOODLAND: 1, NEEDLES: 1 }),
+  timber = mat({ WOODLAND: 1, FALLEN: 1 }),
   grass = mat({ BREEZE: 1, GRASS: 1 })
 const sky = new T.Mesh(
   new T.SphereGeometry(2300, 42, 24),

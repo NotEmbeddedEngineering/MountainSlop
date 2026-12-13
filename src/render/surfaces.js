@@ -131,7 +131,7 @@ export function smoothStoneNormals(geometry) {
 }
 
 export const surfaceFunctions = `
-#if defined(GROUND) || defined(ROCK)
+#if defined(GROUND) || defined(ROCK) || defined(WOODLAND)
 uniform sampler2D surfaceAtlas;
 
 // Blend perpendicular projections, so cliffs and overhangs keep their scale.
@@ -156,6 +156,34 @@ vec3 surfaceRelief(vec3 p,vec3 normal,float h) {
 `
 
 export const surfaceShader = `
+#if defined(WOODLAND) && !defined(DISTANT_TREE)
+ {
+ // Sample the repeating, mip-filtered atlas in the unbent tree's frame.
+ // Stretch its fractured channel along the trunk. Flecks in the litter
+ // channel add finer scales to the fans of needles and patches of moss.
+ float weight=1.-smoothstep(8.,32.,distance(eye,P));
+ vec3 p=treePos;
+ vec2 uv=p.xz+vec2(.38,-.71)*p.y;
+ vec4 fleck=texture2D(surfaceAtlas,uv*.86);
+ vec3 barkPos=p*vec3(1.47,.25,1.47);
+ vec2 warp=vec2(.042,.023)*(fleck.r-.5);
+ vec4 xBark=texture2D(surfaceAtlas,barkPos.xy+warp);
+ vec4 zBark=texture2D(surfaceAtlas,barkPos.zy+warp);
+ vec2 bark=(xBark.rg+zBark.rg-1.);
+ float green=smoothstep(.02,.067,C.g-C.r);
+ float gold=smoothstep(.37,.58,(C.g-C.b)/max(.01,C.g));
+ float wood=1.-max(green,gold);
+ float grooves=.46*bark.x+.97*bark.y;
+ float leaflets=.51*(fleck.r-.5)+.74*(fleck.a-.5);
+ c*=1.+weight*mix(leaflets,grooves,wood);
+ #ifndef FALLEN
+ float base=1.-smoothstep(.22,1.42,p.y+.5*grooves);
+ float lichen=wood*weight*base*smoothstep(.35,.68,fleck.r+.1*fleck.a);
+ c=mix(c,vec3(.34,.39,.14)*(.82+leaflets),lichen*.76);
+ #endif
+ n=surfaceRelief(P,n,weight*mix(.002*leaflets,.006*grooves,wood));
+ }
+#endif
 #if defined(GROUND) || defined(ROCK)
  {
  #ifdef GROUND

@@ -8,6 +8,8 @@ import rocksBytes from './scene/skaly.mesh'
 import { readPack } from './render/mesh.js'
 import { formations } from './scene/geology.js'
 import forestBytes from './scene/las.mesh'
+import broadleafBytes from './scene/lisciaste.mesh'
+import fallenBytes from './scene/wykroty.mesh'
 import { buildings } from './scene/buildings.js'
 import { raiseGear, drawGear } from './scene/gear.js'
 import { outdoors, updateForest } from './scene/nature.js'
@@ -1061,7 +1063,7 @@ function init() {
     makeGround(panorama, exposure)
     const rocks = readPack(rocksBytes)
     formations(rocks)
-    outdoors(forestBytes, rocks.rock)
+    outdoors(forestBytes, rocks.rock, readPack(broadleafBytes), readPack(fallenBytes))
     makeWater()
     makeCave(rocks.rib)
     landmarks(buildings)

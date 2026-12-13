@@ -39,6 +39,20 @@ function fauna() {
 
 export function collections() {
   fauna()
+  const broadleaf = readPack(asset('lisciaste')),
+    fallen = readPack(asset('wykroty'))
+  for (const key of ['beech', 'birch']) {
+    const layers = [0, 1, 2].map((i) => broadleaf[key + i])
+    const heights = layers.map((g) => inspect(g).max.y)
+    assert.ok(heights[0] > 9 && Math.max(...heights) - Math.min(...heights) < 1.5)
+    assert.ok(
+      layers[0].index.count > layers[1].index.count && layers[1].index.count > layers[2].index.count
+    )
+  }
+  for (const key of ['spruce', 'pine']) {
+    const b = inspect(fallen[key])
+    assert.ok(b.min.x < -4 && b.max.x > 4 && b.max.y > 1.3 && b.max.y < 2.1)
+  }
   const rocks = readPack(asset('skaly')),
     gear = readPack(asset('sprzet'))
   for (const k of ['mouth', 'gate', 'peak', 'rock', 'rib']) inspect(rocks[k])
@@ -77,5 +91,5 @@ export function collections() {
   assert.equal(mountains.length, 3)
   for (const geo of mountains) inspect(geo)
   console.log('Modele · szkielety i animacje, skały, wyposażenie, budynki, biwak i panorama')
-  return { rocks, builds, trees: asset('las') }
+  return { rocks, builds, broadleaf, fallen, trees: asset('las') }
 }

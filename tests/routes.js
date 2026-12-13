@@ -1,3 +1,4 @@
+import { checkForest } from './forest.js'
 import { collections } from './models.js'
 import { formations } from '../src/scene/geology.js'
 import assert from 'node:assert/strict'
@@ -22,9 +23,9 @@ import { checkCave } from './cave.js'
 import { checkWorld } from './world.js'
 generate()
 checkWorld()
-const { rocks, builds, trees } = collections()
+const { rocks, builds, trees, broadleaf, fallen } = collections()
 formations(rocks)
-outdoors(trees, rocks.rock)
+checkForest(outdoors(trees, rocks.rock, broadleaf, fallen))
 landmarks(builds)
 solids()
 checkCave()

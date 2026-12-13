@@ -65,6 +65,12 @@ Przy biwaku warto zostać do nocy. Ognisko oświetla płótno namiotu, a w deszc
 | --- | --- | --- |
 | ![Poranne mgły nad stawem](media/swit.jpg) | ![Niedźwiedź nad brzegiem jeziora](media/niedzwiedz.jpg) | ![Drewniany ganek i szyld schroniska](media/schronisko.jpg) |
 
+Przy kładce nad potokiem rosną złote brzozy. Na prawo od miejsca startu, około ośmiu metrów w górę łąki, leży wyrwany z korzeniami świerk. Idąc niebieskim szlakiem za kładką, wypatruj po lewej stronie starej sosny z hubami.
+
+| Brzozy nad potokiem | Niebieski szlak | Powalona sosna |
+| --- | --- | --- |
+| ![Brzozy i świerki przy kładce](media/brzozy.jpg) | ![Sarna na leśnym szlaku](media/las.jpg) | ![Mech, huby i korzenie sosny](media/sosna.jpg) |
+
 ## Zapisy i zdjęcia
 
 Postęp, ustawienia i do ośmiu zdjęć są przechowywane lokalnie przez przeglądarkę. Wróć do tego samego pliku w tym samym profilu. Przeniesienie pliku, zmiana nazwy, tryb prywatny lub wyczyszczenie danych mogą pozbawić Cię dostępu do zapisu. Zdjęcia możesz pobrać z dziennika jako pliki JPG. Nowa wyprawa zastępuje postęp po potwierdzeniu, ale zachowuje album.
@@ -128,12 +134,16 @@ Każdy generator uruchom z katalogu projektu w osobnym procesie Blendera 4.3. U�
 | --- | --- | --- |
 | [Fauna](art/Fauna.blend) | `art/fauna.py` | Sarna, niedźwiedź, ryś, kozica i lis. Każdy ma 22 kości i cykl chodu w klatkach 1–32. W grze dochodzą ruchy uszu, głowy i ogona oraz dopasowanie nóg do zbocza. |
 | [Las](art/Las.blend) | `art/las.py` | Świerk, jodła, limba i modrzew w trzech poziomach szczegółowości, kwiaty, paproć, borówka, muchomory i wiatrołom. |
+| [Drzewa liściaste](art/Lisciaste.blend) | `art/lisciaste.py` | Buk i brzoza w trzech poziomach szczegółowości, korzenie i konary. |
+| [Wykroty](art/Wykroty.blend) | `art/wykroty.py` | Świerk z zachowanym igliwiem i stara sosna z hubami, mchem i odsłoniętymi korzeniami. |
 | [Schronisko i mosty](art/Dom.blend) | `art/dom.py` | Budynek, wyposażenie jadalni, dolna kładka i górny most. |
 | [Biwak](art/Biwak.blend) | `art/biwak.py` | Tropik, stelaż, śpiwór, plecak, latarenka, kamienie paleniska i żar. Animację ognia i dymu obsługuje gra. |
 | [Sprzęt](art/Sprzet.blend) | `art/sprzet.py` | Latarka, lornetka i rękawice. Ruch dłoni i palców w widoku gracza jest sterowany przez `src/scene/gear.js`. |
 | [Skały](art/Skaly.blend) | `art/skaly.py` | Kamienne Wrota, wyloty jaskini, granitowe turnie, głaz oraz wapienne żebra korytarzy. |
 | [Dolina](art/Dolina.blend) | `art/dolina.py` | Siatka korytarzy oraz model do obliczania zacienienia terenu. Włącz widoczność obiektu „Dolina” w Blenderze, aby zobaczyć powierzchnię. Wymaga Node.js w PATH. |
 | [Panorama](art/Panorama.blend) | `art/panorama.py` | Trzy pasma w tle doliny. |
+
+W `art/las.py` dwie najbliższe wersje iglaków zawierają współrzędne UV igliwia. W pliku `las.mesh` po indeksach tych ośmiu siatek są zapisane po dwa bajty UV na wierzchołek. `src/render/sprays.js` generuje tekstury igieł i liści przy uruchomieniu. Rozmieszczenie drzew i dobór szczegółowości obsługuje `src/scene/nature.js`, a dopasowanie wykrotów do zboczy i ich kolizje obsługuje `src/scene/windthrow.js`.
 
 `art/sculpt.py` zawiera wspólne narzędzia modelowania i eksportu. `art/dolina-profile.mjs` pobiera profile z symulacji gry. W grze wysokość szlaków nadal wyznacza `src/world/terrain.js`. Plik `src/scene/dolina.mesh` przechowuje zacienienie terenu, a `src/scene/podziemia.mesh` pełną siatkę korytarzy. Materiały, wiatr, mgła, oświetlenie i ruch wody są obliczane podczas gry.
 
