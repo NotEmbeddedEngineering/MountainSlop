@@ -1,3 +1,5 @@
+import { collections } from './models.js'
+import { formations } from '../src/scene/geology.js'
 import assert from 'node:assert/strict'
 import {
   ground,
@@ -20,8 +22,10 @@ import { checkCave } from './cave.js'
 import { checkWorld } from './world.js'
 generate()
 checkWorld()
-outdoors()
-landmarks()
+const { rocks, builds, trees } = collections()
+formations(rocks)
+outdoors(trees, rocks.rock)
+landmarks(builds)
 solids()
 checkCave()
 const names = ['Schronisko', 'Siklawa', 'Biwak', 'Wieża', 'Kamienne Wrota', 'Żabi Stawek']

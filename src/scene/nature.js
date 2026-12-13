@@ -15,66 +15,35 @@ import {
   solid,
 } from '../world/terrain.js'
 import { scene, camera, basic, stoneMat, leaf, grass } from '../render/view.js'
+import { readMesh } from '../render/mesh.js'
 import { Batch } from '../render/batch.js'
 const tau = Math.PI * 2
 const rng = random(11556)
 const tint = (c, f) => new T.Color(c).multiplyScalar(f)
-function fir(kind, far) {
-  const b = new Batch(),
-    r = random(33 + kind),
-    h = [12.3, 9.3, 10.8, 11.4][kind],
-    w = [2.09, 2.1, 1.66, 1.94][kind]
-  let trunk = 0x5d3925,
-    green = [0x235342, 0x296047, 0x2a5445, 0xd78f27][kind],
-    light = [0x609052, 0x75a84e, 0x5b8252, 0xfacb52][kind]
-  let n = far ? 4 : 9
-  if (!far) b.shape(new T.CylinderGeometry(0.065, 0.24, h, 8), 0, h * 0.45, 0, 1, 1, 1, trunk)
-  else b.box(0, 1, 0, 0.26, 3.8, 0.26, trunk)
-  for (let j = 0; j < n; j++) {
-    const t = j / n,
-      m = far ? 6 : 11,
-      base = h * (0.12 + t * 0.86),
-      tip = j == n - 1 ? h : base + h * (far ? 0.36 : 0.207) * (1 - 0.47 * t)
-    let R = w * (1.125 - t) * (0.87 + r() * 0.24)
-    let c = new T.Color(green).lerp(new T.Color(light), t * 0.72)
-    let ring = []
-    for (let i = 0; i < m; i++) {
-      let a = tau * (i / m + j * 0.048),
-        v = R * (r() * 0.36 + 0.71)
-      ring.push([v * Math.cos(a), base - (far ? 0.14 : r() * 0.6) * R * 0.58, v * Math.sin(a)])
-    }
-    for (let i = 0; i < m; i++) {
-      const a = ring[i],
-        d = ring[(i + 1) % m],
-        top = [0, tip, 0]
-      if (far) b.tri(top, a, d, c, 0.82 + r() * 0.31)
-      else {
-        let mid = [(a[0] + d[0]) * 0.28, base + R * 0.215, (a[2] + d[2]) * 0.28]
-        let tip2 = [a[0] * 1.18, a[1] + 0.09, a[2] * 1.18],
-          m2 = [d[0] * 0.78, d[1] + 0.31, d[2] * 0.78]
-        let shade = 0.64 + r() * 0.57
-        b.tri(top, tip2, mid, c, shade)
-        b.tri(mid, tip2, m2, c, shade * 1.11)
-        b.tri(mid, m2, top, c, shade * 0.86)
-        b.tri([0, base + 0.14, 0], a, d, c, 0.55)
-        if (i % 2 == 0) {
-          b.tri(
-            [a[0] * 0.17, base + 0.47, a[2] * 0.17],
-            [a[0] * 1.24, base - 0.68 * R * 0.4, a[2] * 1.24],
-            [d[0] * 0.52, base - 0.13, d[2] * 0.52],
-            c,
-            1.1
-          )
-        }
-      }
-    }
+// Packed Blender collection, ordered by detail level then species (art/las.py).
+// The headless path simulator only needs the same transforms and collisions.
+function collection(bytes) {
+  if (!bytes) return []
+  const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const meshes = []
+  let offset = 0
+  while (offset < bytes.byteLength) {
+    const n = data.getUint32(offset, true),
+      count = data.getUint32(offset + 4, true)
+    const length = 8 + 9 * n + count * 2
+    meshes.push(readMesh(bytes.subarray(offset, offset + length)))
+    offset += length
   }
-  return b.geo()
+  if (meshes.length !== 19) throw Error('Niekompletny model lasu')
+  return meshes
 }
 let forest = [],
+  close = [],
+  understory = [],
   near = [],
   far = [],
   details = [],
+  zoomed = false,
   prevX = 998,
   prevZ = 998
 function inst(g, n, m) {
@@ -103,7 +72,8 @@ function plant(x, z, s, k, rx = 0) {
   forest.push({ x, z, mat: obj.matrix, kind: k, col: new T.Color(f, f, 0.98 * f) })
   if (s > 0.49) solid(x, z, s * 0.2)
 }
-export function outdoors() {
+export function outdoors(bytes, rock) {
+  const meshes = collection(bytes)
   for (let i = 0; i < 29500; i++) {
     let x = rng() * 866 - 433,
       z = rng() * 864 - 526
@@ -131,9 +101,9 @@ export function outdoors() {
     plant(x, z, (0.48 + rng() * 0.96) * (0.4 + 0.6 * ss(123, 85, y)), k)
   }
   for (let [x, z, s, k] of [
-    [11, 97, 1.52, 0],
-    [12, 94, 1.02, 1],
-    [9, 96, 0.68, 3],
+    [10.2, 92.4, 1.42, 0],
+    [14, 92.9, 1.02, 1],
+    [9, 94, 0.68, 3],
     [16.4, 94.6, 0.6, 2],
     [13, 89, 1.32, 2],
     [10, 87, 0.66, 1],
@@ -158,11 +128,14 @@ export function outdoors() {
     if (height(x, z) > water(x, z)) plant(x, z, s, k)
   }
   for (let k = 0; k < 4; k++) {
-    near.push(inst(fir(k, false), 1350, leaf))
-    far.push(inst(fir(k, true), 5200, leaf))
+    close.push(inst(meshes[k], 256, leaf))
+    near.push(inst(meshes[k + 4], 1350, leaf))
+    far.push(inst(meshes[k + 8], 5200, leaf))
   }
   for (let i = 0; i < 12; i++) {
     let b = new Batch()
+    const outcrop = (...args) => b.shape(rock, ...args)
+    const pebble = (...args) => b.gem(...args)
     for (let j = 0; j < 870; j++) {
       let x = rng() * 784 - 392,
         z = rng() * 775 - 490
@@ -180,7 +153,8 @@ export function outdoors() {
         continue
       if (y > 98 || slope(x, z) > 0.58 || rng() < 0.22) {
         let h = r * (rng() * 0.7 + 0.46)
-        b.gem(
+        const shape = rock && r > 1.17 ? outcrop : pebble
+        shape(
           x,
           y - 0.14 * r,
           z,
@@ -231,29 +205,90 @@ export function outdoors() {
     )
   }
   b.mesh(stoneMat)
-  for (let i = 0; i < 6; i++)
-    details.push(inst(tuft(i), i === 0 ? 16000 : 4100, i === 5 ? basic : grass))
+  for (let i = 0; i < 6; i++) {
+    const mesh = i >= 2 && i <= 4 ? meshes[i + 10] : tuft(i)
+    details.push(inst(mesh, i === 0 ? 16000 : 4100, i === 5 ? basic : grass))
+  }
+  for (let i = 15; i < 19; i++) details.push(inst(meshes[i], 480, i === 15 || i === 16 ? grass : basic))
+  seedUnderstory()
 }
 const deckZone = (x, z) =>
+  (Math.abs(x - 3) < 10.3 && Math.abs(z - 99) < 1.9) ||
   hyp(x - 66, z - 291) < 1.72 ||
   (Math.abs(x - 70) < 2.05 && Math.abs(z - 290) < 2.26) ||
   hyp(x - 217.5, z + 58.5) < 5 ||
   (Math.abs(x - 185) < 1.87 && z >= 178.5 && z < 191.6) ||
   hyp(x + 180, z - 175) < 5.33
 const hypotStart = (x, z) => hyp(x - 22, z - 100)
+// Place groundcover once. The seed is independent of tree and animal placement.
+function seedUnderstory() {
+  const rand = random(931785),
+    obj = new T.Object3D()
+  function place(kind, x, z, scale, yaw) {
+    const y = height(x, z)
+    if (
+      clearing(x, z) ||
+      deckZone(x, z) ||
+      y > 95 ||
+      y < water(x, z) + 0.12 ||
+      trail(x, z) < 1.86 ||
+      hyp(x - 62, z - 42) < 11 ||
+      hyp(x - 66, z - 291) < 4.5
+    )
+      return
+    const log = kind === 9
+    let rise = 0
+    if (log) {
+      // Tilt the log to follow the local slope. Reject sharp ridges,
+      // stream edges and locations that would obstruct the trails.
+      const dx = 1.65 * scale * Math.cos(yaw),
+        dz = -1.65 * scale * Math.sin(yaw)
+      const low = height(x - dx, z - dz),
+        high = height(x + dx, z + dz)
+      if (Math.abs((low + high) * 0.5 - y) > 0.14 || Math.abs(high - low) > 1.4) return
+      for (const sign of [-1, 1]) {
+        const u = x + sign * dx,
+          v = z + sign * dz
+        if (trail(u, v) < 2.13 || clearing(u, v) || deckZone(u, v) || water(u, v) > height(u, v) - 0.11)
+          return
+      }
+      rise = Math.atan2(high - low, 3.3 * scale)
+      for (let i = -3; i <= 3; i++) solid(x + (dx * i) / 3, z + (dz * i) / 3, 0.19 * scale)
+    }
+    obj.position.set(x, y - (log ? 0.04 : 0), z)
+    obj.rotation.set(0, yaw, rise, 'YXZ')
+    obj.scale.setScalar(scale)
+    obj.updateMatrix()
+    understory.push({ x, z, kind, mat: obj.matrix.clone(), col: tint(0xffffff, 0.82 + rand() * 0.32) })
+  }
+  place(9, 17.4, 91.6, 0.82, 1.54)
+  place(6, 17.57, 94.08, 1.21, 0.38)
+  place(8, 18.19, 94.76, 1.29, 0.2)
+  place(7, 17.27, 93.22, 1.35, 0.9)
+  for (const tree of forest) {
+    const count = Math.floor(rand() * 5)
+    for (let i = 0; i < count; i++) {
+      const a = rand() * tau,
+        r = 0.68 + rand() * 1.8
+      const roll = rand()
+      const kind = roll < 0.51 ? 6 : roll < 0.78 ? 7 : roll < 0.978 ? 8 : 9
+      place(kind, tree.x + Math.cos(a) * r, tree.z + Math.sin(a) * r, 0.63 + 0.73 * rand(), rand() * tau)
+    }
+  }
+}
+
 function tuft(k) {
   let b = new Batch()
   if (k === 5) b.gem(0, 0.01, 0, 0.182, 0.098, 0.145, 0xa59884, 0.3, 0.06, 1)
   else
-    for (let j = 0; j < (k === 0 ? 11 : k === 1 ? 8 : 4); j++) {
+    for (let j = 0; j < (k === 0 ? 11 : 8); j++) {
       let a = rng() * tau,
         v = Math.sin(a),
         w = Math.cos(a),
         x = v * rng() * 0.36,
         z = w * rng() * 0.36,
         h = 0.13 + rng() * (k === 0 ? 0.37 : 0.64)
-      let y = k > 1 ? h * 0.78 : h,
-        col = tint(k > 1 ? 0x628239 : k === 1 ? 0xe1b345 : 0x92ad43, 0.69 + rng() * 0.52)
+      const col = tint(k === 1 ? 0xe1b345 : 0x92ad43, 0.69 + rng() * 0.52)
       b.tri(
         [x - 0.043 * w, -0.08, z + 0.043 * v],
         [x + 0.043 * w, -0.08, z - 0.043 * v],
@@ -267,42 +302,26 @@ function tuft(k) {
           [x + v * 0.24, h + 0.145, z + w * 0.24],
           0xfed378
         )
-      if (k > 1) {
-        x += v * 0.16
-        z += w * 0.16
-        let pet = [0, 0, 0xfdb91c, 0xfff9d5, 0x8e78ff][k]
-        if (k === 4) {
-          b.gem(x, h, z, 0.064, 0.148, 0.061, pet, 0.15, 0, -0.17)
-          b.gem(x + 0.024, h + 0.13, z, 0.041, 0.09, 0.041, 0xc0adff, 0.15, 0, -0.17)
-        } else {
-          for (let p = 0; p < 5; p++) {
-            let a = (tau * p) / 5,
-              A = (tau * (p + 0.89)) / 5,
-              r = 0.083
-            b.tri(
-              [x, h - 0.02, z],
-              [x + r * Math.cos(a), h + 0.037, z + r * Math.sin(a)],
-              [x + r * Math.cos(A), h + 0.027, z + r * Math.sin(A)],
-              pet,
-              1.24
-            )
-          }
-          b.gem(x, h + 0.011, z, 0.036, 0.028, 0.036, 0xe89a15)
-        }
-      }
     }
   return b.geo()
 }
 export function updateForest(q, force = false) {
   let { x, z } = camera.position
-  if (!force && hyp(x - prevX, z - prevZ) < 9) return false
+  const optics = camera.fov < 40
+  if (!force && optics === zoomed && hyp(x - prevX, z - prevZ) < 9) return false
+  zoomed = optics
   prevX = x
   prevZ = z
-  for (let o of [...near, ...far, ...details]) o.count = 0
+  for (let o of [...close, ...near, ...far, ...details]) o.count = 0
   for (let a of forest) {
     let d = hyp(x - a.x, z - a.z)
     if (d > (q === 0 ? 320 : 535)) continue
-    let o = (d < [73, 121, 165][q] ? near : far)[a.kind]
+    const lodDistance = zoomed ? d * 0.61 : d
+    let o = (lodDistance < [21, 37, 48][q] ? close : lodDistance < [73, 121, 165][q] ? near : far)[
+      a.kind
+    ]
+    if (o.count >= o.instanceMatrix.count && o === close[a.kind]) o = near[a.kind]
+    if (o.count >= o.instanceMatrix.count && o === near[a.kind]) o = far[a.kind]
     if (o.count < o.instanceMatrix.count) {
       o.setMatrixAt(o.count, a.mat)
       o.setColorAt(o.count++, a.col)
@@ -311,6 +330,15 @@ export function updateForest(q, force = false) {
   let obj = new T.Object3D(),
     c = new T.Color()
   const r = [36, 53, 64][q]
+  for (const a of understory) {
+    const range = a.kind === 9 ? r * 1.4 : r * 0.65
+    if (Math.abs(a.x - x) > range || Math.abs(a.z - z) > range || hyp(a.x - x, a.z - z) > range) continue
+    const o = details[a.kind]
+    if (o.count < o.instanceMatrix.count) {
+      o.setMatrixAt(o.count, a.mat)
+      o.setColorAt(o.count++, a.col)
+    }
+  }
   for (let i = Math.floor(x) - r; i < x + r; i++)
     for (let j = Math.floor(z) - r; j < z + r; j++) {
       let d = hyp(i - x, j - z)
@@ -352,7 +380,7 @@ export function updateForest(q, force = false) {
         o.setColorAt(o.count++, c)
       }
     }
-  for (let o of [...near, ...far, ...details]) {
+  for (let o of [...close, ...near, ...far, ...details]) {
     o.instanceMatrix.needsUpdate = true
     if (o.instanceColor) o.instanceColor.needsUpdate = true
   }

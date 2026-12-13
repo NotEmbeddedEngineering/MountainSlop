@@ -1,7 +1,6 @@
 import * as T from 'three'
 import { Batch } from '../render/batch.js'
 import { random, solid, height, branches } from '../world/terrain.js'
-import { stoneMat } from '../render/view.js'
 const rng = random(992),
   tau = Math.PI * 2
 const brown = 0x5c3621,
@@ -10,52 +9,6 @@ const brown = 0x5c3621,
   teal = 0x166468
 const wood = () => new T.Color(oak).multiplyScalar(0.69 + rng() * 0.49)
 let hull
-function arch() {
-  const b = new Batch()
-  let color = () => new T.Color(0x9e8770).multiplyScalar(0.68 + rng() * 0.59)
-  for (let side of [-1, 1]) {
-    for (let j = 0; j < 8; j++) {
-      let r = 4.2 - (1.6 * j) / 8
-      b.rock(
-        203 + (rng() - 0.5) * 1.3,
-        54.4 + j * 1.81,
-        -57 + side * (7.95 - 0.17 * j),
-        r * 1.38,
-        4.2,
-        r * 1.46,
-        color(),
-        side * 0.26,
-        rng(),
-        rng() * 0.23
-      )
-      b.rock(205, 55.6 + j * 0.99, -57 + side * 10.7, 3.67, 4.25, 3.41, color(), 0.2, 0, j * 0.06)
-    }
-    solid(203, -57 + 8.78 * side, 4.34, 5.25, true)
-    for (let i = 0; i < 33; i++) {
-      let x = 197 + rng() * 12,
-        z = -57 + side * (4.17 + rng() * 11),
-        y = height(x, z)
-      b.rock(x, y, z, 0.67 + rng(), 0.79 + 1.22 * rng(), 1.24, color(), 0.21, rng() * 3, 0.37)
-    }
-  }
-  for (let j = 0; j <= 11; j++) {
-    const t = j / 11,
-      a = t * Math.PI,
-      x = 203 + 0.38 * Math.cos(4 * a),
-      y = 63.86 + 6.14 * Math.sin(a),
-      z = -57 + 6.23 * Math.cos(a)
-    b.rock(x, y, z, 4.5, 2.63 + rng() * 0.7, 2.32, color(), a, 0.146, rng() * 0.19)
-    b.gem(x, y + 2.36, z, 3.42, 1.12, 2.16, 0x708045, a, 0.148, 0)
-  }
-  for (let s of [-1, 1]) {
-    let x = 196,
-      z = -57 + s * 2.82
-    for (let j = 0; j < 5; j++)
-      b.rock(x, 54.84 + j * 0.29, z, 0.631 - j * 0.08, 0.246, 0.645 - j * 0.101, color(), 0, rng(), 0.13)
-  }
-  const gate = b.mesh(stoneMat)
-  gate.position.y = -7
-}
 function pool() {
   const b = new Batch(),
     reed = new Batch(),
@@ -139,7 +92,6 @@ function pool() {
   petals.mesh()
 }
 export function sideTrips() {
-  arch()
   pool()
   let b = new Batch()
   for (let route of branches)

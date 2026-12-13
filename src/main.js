@@ -2,6 +2,14 @@ import { load, store } from './play/storage.js'
 import * as T from 'three'
 import { generate, clamp, hyp, mix, ss, spots, base, water } from './world/terrain.js'
 import { camera, scene, renderer, makeGround, resize, shadows, lighting, U } from './render/view.js'
+import exposure from './scene/dolina.mesh'
+import panorama from './scene/panorama.mesh'
+import rocksBytes from './scene/skaly.mesh'
+import { readPack } from './render/mesh.js'
+import { formations } from './scene/geology.js'
+import forestBytes from './scene/las.mesh'
+import { buildings } from './scene/buildings.js'
+import { raiseGear, drawGear } from './scene/gear.js'
 import { outdoors, updateForest } from './scene/nature.js'
 import { makeWater, reflection } from './render/water.js'
 import { stairDirection, platform, tower } from './world/tower.js'
@@ -429,6 +437,7 @@ function panel(m) {
         row('Prowadzenie po schodach', 'Przytrzymaj ' + key('Spacja')) +
         row('Lornetka', 'Prawy przycisk lub ' + key('Q')) +
         row('Powiększenie 2× – 12×', 'Kółko myszy lub ' + key('−') + ' ' + key('+')) +
+        row('Trzymaj lornetkę w dłoniach', key('B')) +
         row('Latarka', key('L')) +
         row('Noc / poprzednie światło', key('N')) +
         row('Odpoczynek przy schronisku lub biwaku', key('E')) +
@@ -708,6 +717,7 @@ function magnify(delta) {
 function switchLamp() {
   if (mode !== 'play') return
   p.torch = !p.torch
+  if (p.torch) p.holdBinos = false
 }
 $('#lamp').onclick = switchLamp
 $('#less').onclick = () => magnify(-0.5)
@@ -761,6 +771,10 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyC') snap()
     if (e.code === 'KeyE') rest()
     if (e.code === 'KeyL') switchLamp()
+    if (e.code === 'KeyB') {
+      p.holdBinos = !p.holdBinos
+      if (p.holdBinos) p.torch = false
+    }
     if (e.code === 'KeyN') {
       if (prefs.period === 4) {
         prefs.period = prefs.previousLight ?? 0
@@ -942,9 +956,11 @@ function refreshView(dt) {
     0.0065 * walk * Math.sin(p.walk),
     'YXZ'
   )
+  const optics = raiseGear(p, dt)
+  document.body.classList.toggle('zoom', mode === 'play' && optics > 0.8)
   camera.fov = mix(
     camera.fov,
-    p.zoom ? (360 / pi) * Math.atan(Math.tan((68 * pi) / 360) / prefs.magnification) : 68,
+    mix(68, (360 / pi) * Math.atan(Math.tan((68 * pi) / 360) / prefs.magnification), optics),
     dt ? 1 - Math.exp(-11 * dt) : 1
   )
   camera.updateProjectionMatrix()
@@ -957,7 +973,6 @@ function steps(p, climb, run, wet) {
 function run(dt) {
   const val = (k) => (keys[k] ? 1 : 0)
   p.zoom = !!(zoomKey || keys.KeyQ)
-  document.body.classList.toggle('zoom', p.zoom)
   p.yaw += dt * (val('ArrowLeft') - val('ArrowRight')) * (p.zoom ? 1.75 / prefs.magnification : 1.75)
   p.pitch = clamp(
     p.pitch + dt * (val('ArrowUp') - val('ArrowDown')) * (p.zoom ? 1.39 / prefs.magnification : 1.39),
@@ -1038,15 +1053,18 @@ function loop(ms) {
   reflection(prefs.quality, refresh)
   renderer.render(scene, camera)
   if (shoot && p) takePhoto()
+  else if (p && mode === 'play') drawGear(p, prefs.bob)
 }
 function init() {
   try {
     generate()
-    makeGround()
-    outdoors()
+    makeGround(panorama, exposure)
+    const rocks = readPack(rocksBytes)
+    formations(rocks)
+    outdoors(forestBytes, rocks.rock)
     makeWater()
-    makeCave()
-    landmarks()
+    makeCave(rocks.rib)
+    landmarks(buildings)
     lookout(towerData)
     wildlife()
     motes()

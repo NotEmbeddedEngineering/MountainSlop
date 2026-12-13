@@ -123,6 +123,9 @@ void main(){
  c+=vec3(1.,.98,.83)*glint;
  vec3 reflected=reflect(-toEye,normalize(vec3(wobble.x*.29,1.,wobble.y*.29)));
  c+=vec3(1.,.83,.55)*pow(max(0.,dot(reflected,sun)),120.)*smoothstep(-.02,.16,sun.y);
+ // Break the mirror image with a train of outward ripples below the falls.
+ float crest=(1.-smoothstep(4.,24.,dst))*smoothstep(.67,.99,sin(3.2*dst-time*4.+wave));
+ c+=vec3(.078,.116,.107)*crest*detail*(1.-.61*dusk);
  float aa=clamp(.42*length(fwidth(p)),.001,.13);
  if(white>.02&&d<50.){
    vec2 q=mat2(.8,.6,-.6,.8)*p;
@@ -244,7 +247,7 @@ export function makeWater() {
 let tick = 0
 export function reflection(q, force = false) {
   let pos = camera.position
-  if (pos.length() > 335 || q === 0) {
+  if (pos.length() > 335 || q === 0 || U.cave.value > 0.82) {
     WU.withRef.value = 0
     return
   }

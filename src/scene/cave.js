@@ -1,11 +1,13 @@
 import { waterMesh } from '../render/water-mesh.js'
 import poolBytes from './sapphire.mesh'
 import * as T from 'three'
-import { U, scene, common, geometry, stoneMat } from '../render/view.js'
+import { U, scene, common, geometry } from '../render/view.js'
 import { surfaceFunctions, surfaceShader } from '../render/surfaces.js'
 import { readMesh } from '../render/mesh.js'
 import { Batch } from '../render/batch.js'
-import { clamp, noise, random, ss } from '../world/terrain.js'
+import { random } from '../world/terrain.js'
+import { vault } from '../world/vault.js'
+import tunnelBytes from './podziemia.mesh'
 import { caveSection, passages, caveDepth, poolLevel, lampSites, crystalBeds } from '../world/cave.js'
 import lampBytes from './lantern.mesh'
 import oreBytes from './orecart.mesh'
@@ -107,73 +109,6 @@ function addLit(g, m) {
   group.add(new T.Mesh(g, m))
 }
 
-function vault(x, z, section) {
-  const { base, width, clearance } = section
-  const rise = Math.sqrt(clamp((clearance + 0.32) / width))
-  const height = Math.min(13.9, 3.8 + 0.85 * width)
-  const rim = 2.28 + noise(x * 0.37, z * 0.37) * 1.11 + 0.36 * noise(x * 0.92, z * 0.92)
-  return (
-    base +
-    rim +
-    (height - rim + noise(x * 0.22, z * 0.22) * 1.2 + noise(x * 0.62, z * 0.62) * 0.42) * rise
-  )
-}
-
-function tunnels() {
-  // Pair the floor and roof at their shared irregular rim. Both routes
-  // are meshed as a single field, leaving the forks genuinely open.
-  const pos = [],
-    col = [],
-    indices = [],
-    prev = new Map()
-  const step = 0.5
-  for (let iz = -284; iz <= -92; iz++)
-    for (let ix = -62; ix <= 560; ix++) {
-      const x = ix * step,
-        z = iz * step
-      if ((x < 217.5 && z > -74) || (x < 0 && z > -93)) continue
-      const section = caveSection(x, z)
-      const { clearance, base, width, floor } = section
-      if (clearance < -1.65) continue
-      const id = iz * 1024 + ix
-      const k = pos.length / 3,
-        edge = ss(1.02, -0.31, clearance)
-      const n = noise(x * 0.45, z * 0.45)
-      const shake = ss(0.06, 3, caveDepth(x, z) * 3)
-      const px = x + n * 0.24 * shake,
-        pz = z + noise(x * 0.39 + 68, z * 0.4) * 0.24 * shake
-      const rim = base + 2.28 + noise(x * 0.37, z * 0.37) * 1.11 + 0.36 * noise(x * 0.92, z * 0.92)
-      const bottom = floor + 0.012 + (rim - floor - 0.012) * edge
-      const top = vault(x, z, section)
-      const lip = x > 207 && z > -74 ? ss(217.5, 219.35, x) : x < 0 ? ss(-93, -94.5, z) : 1
-      // Tuck the rim behind the cliff face. The floor reaches the exact threshold.
-      const inset = 1.38 * (1 - lip)
-      const offsetX = x > 207 ? inset : 0,
-        offsetZ = x < 0 ? -inset : 0
-      pos.push(px + offsetX * edge, bottom, pz + offsetZ * edge, px + offsetX, top, pz + offsetZ)
-      const tone = 0.79 + 0.29 * n + 0.08 * rng()
-      const dirt = 1 - ss(0.04, 1.3, bottom - floor)
-      col.push(
-        (0.5 + 0.13 * dirt) * tone,
-        (0.47 + 0.09 * dirt) * tone,
-        0.49 * tone,
-        0.5 * tone,
-        0.47 * tone,
-        0.49 * tone
-      )
-      const a = prev.get(id - 1),
-        b = prev.get(id - 1024),
-        d = prev.get(id - 1025)
-      if (a !== undefined && b !== undefined && d !== undefined) {
-        indices.push(d, a, b, a, k, b, d + 1, b + 1, a + 1, a + 1, b + 1, k + 1)
-      }
-      prev.set(id, k)
-    }
-  const g = geometry(pos, col, indices)
-  g.computeVertexNormals()
-  return g
-}
-
 // Merge repeated Blender assets into a few batches with baked world coordinates.
 function place(b, mesh, x, y, z, s = 1, yaw = 0, invert = false) {
   const { position: p, color: c } = mesh.attributes,
@@ -264,15 +199,14 @@ function droplets() {
   group.add(drops)
 }
 
-export function makeCave() {
+export function makeCave(rib) {
   const stone = undergroundMaterial(true),
     details = undergroundMaterial(false)
   const lampModel = readMesh(lampBytes),
     quartz = readMesh(quartzBytes),
     drip = readMesh(calciteBytes)
   const props = new Batch(),
-    rocks = new Batch(),
-    outer = new Batch()
+    rocks = new Batch()
   const warm = [2.5, 1.08, 0.32],
     cool = [0.21, 1.32, 1.62]
   function light(x, z) {
@@ -396,68 +330,21 @@ export function makeCave() {
     const r = 0.028 + rng() ** 2 * 0.17
     rocks.gem(px, sec.floor, pz, r, 0.51 * r, r * 0.87, 0x756963, 0.27, rng() * 6, 0)
   }
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 6; i++) {
-      outer.rock(
-        218.5 + rng() * 0.48,
-        49 + i * 1.64,
-        -58.5 + side * (4.84 + 0.37 * rng()),
-        1.96,
-        2.04,
-        1.68,
-        0x726760,
-        0.11,
-        rng(),
-        0.13
-      )
-      outer.rock(-21 + side * 4.05, 0.28 + i * 1.5, -94.1, 1.46, 1.92, 1.19, 0x635c55, 0.14, rng(), 0.06)
-    }
-  }
-  for (let i = -3; i <= 3; i++)
-    outer.rock(
-      218.25,
-      56.26 - 0.097 * i * i,
-      -58.5 + i * 1.18,
-      1.86,
-      1.42,
-      1.54,
-      0x857a71,
-      0.2,
-      rng(),
-      0.08
-    )
-  // Embed the foot of the arch in a talus slope instead of a straight cut.
-  for (const s of [-1, 1])
-    for (let i = 0; i < 27; i++) {
-      const r = 0.18 + rng() ** 2 * 0.96,
-        k = rng()
-      outer.rock(
-        217.72 - 1.6 * k,
-        49 + r * 0.19,
-        -58.5 + s * (2.88 + r * 0.7 + rng() * 1.7),
-        r,
-        0.91 * r,
-        1.17 * r,
-        0x847b72,
-        rng(),
-        rng(),
-        rng()
-      )
-      outer.rock(
-        -21 + s * (2.53 + r * 0.54 + rng()),
-        0.44 + r * 0.22,
-        -93.23 + k * 0.98,
-        r * 0.93,
-        r * 0.73,
-        r,
-        0x675f5a,
-        rng(),
-        rng(),
-        rng()
-      )
-    }
-  outer.mesh(stoneMat)
-  addLit(tunnels(), stone)
+  // Surveyed cross sections allow the shoulders to merge into the vault
+  // without interrupting the walkable centre or the mine rails.
+  for (const [x, z, w, angle] of [
+    [229, -57.5, 1.04, 1.33],
+    [254.6, -77, 1.05, 0],
+    [221, -96, 1.14, 1.2],
+    [207, -126, 1.09, 1.59],
+    [161, -109.3, 1.03, 1.98],
+    [88, -110.8, 1.09, 2.18],
+    [54, -121, 1.17, 0.92],
+    [27, -123, 1.04, 2.09],
+    [-8, -109.8, 1.03, 1.25],
+  ])
+    place(rocks, rib, x, caveSection(x, z).floor - 0.14, z, w, angle)
+  addLit(readMesh(tunnelBytes, 100), stone)
   addLit(rocks.geo(), stone)
   addLit(props.geo(), details)
   pool()

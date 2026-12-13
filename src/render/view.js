@@ -1,18 +1,5 @@
 import * as T from 'three'
-import {
-  N,
-  step,
-  minX,
-  minZ,
-  size,
-  grid,
-  noise,
-  random,
-  paths,
-  ss,
-  clamp,
-  mix,
-} from '../world/terrain.js'
+import { N, step, minX, minZ, size, grid, noise, random, paths, ss, clamp } from '../world/terrain.js'
 import { directions } from '../world/sky.js'
 export const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(67, 1, 0.065, 3200)
@@ -126,6 +113,9 @@ void main(){
  vec4 world=modelMatrix*local;
  P=world.xyz;
  NS=normal;
+ #ifdef ROCK
+ NS=mat3(modelMatrix)*normal;
+ #endif
  #ifdef BREEZE
  float bend=max(0.,position.y);
  #ifdef GRASS
@@ -152,12 +142,17 @@ float shadow(float li){
  float m=max(abs(proj.x-.5),abs(proj.y-.5));
  if(m>.499||proj.z>1.||proj.z<0.)return 1.;
  float bias=.000235+.00022/max(.12,li);
- float total=0.;
- for(int i=0;i<4;i++){
- vec2 uv=proj.xy+(vec2(float(i%2),float(i/2))-.5)*.00051;
- total+=step(proj.z-bias,textureLod(shadowMapT,uv,0.).r);
- }
- return mix(total*.25,1.,smoothstep(.42,.495,m));
+ // Bilinear comparison weights keep the penumbra continuous between texels.
+ vec2 st=proj.xy*2048.-.5;
+ vec2 f=fract(st);
+ vec2 p=(floor(st)+.5)/2048.;
+ vec2 s=vec2(1./2048.,0.);
+ vec4 depths=vec4(textureLod(shadowMapT,p,0.).r,
+   textureLod(shadowMapT,p+s,0.).r,textureLod(shadowMapT,p+s.yx,0.).r,
+   textureLod(shadowMapT,p+s.xx,0.).r);
+ vec4 shade=step(vec4(proj.z-bias),depths);
+ float total=mix(mix(shade.x,shade.y,f.x),mix(shade.z,shade.w,f.x),f.y);
+ return mix(total,1.,smoothstep(.42,.495,m));
 }
 void main(){
  if(mirror>.5&&P.y<mirror-1.01)discard;
@@ -175,6 +170,12 @@ void main(){
  n=normalize(vec3(n.x*.34,.93,n.z*.31));
  #endif
  float light=max(0.,dot(n,sun));
+ #if defined(GROUND) || defined(ROCK) || defined(BREEZE)
+ // Large, slow patches of moving shade follow the prevailing wind.
+ vec2 cloudUV=(P.xz+sun.xz*(250.-P.y)/max(.4,sun.y))*.008+time*vec2(.007,.002);
+ float shadeCover=smoothstep(.35,.76,noise2(cloudUV)+.23*noise2(cloudUV*2.7));
+ light*=1.-.24*shadeCover;
+ #endif
  float sh=shadow(max(0.,dot(n,night>.5?moonDir:sun)));
  vec3 sunCol=mix(vec3(1.,.817,.57),vec3(.88,.9,.89),day);
  vec3 amb=vec3(.408,.482,.652)*(.78+.29*n.y);
@@ -202,15 +203,31 @@ void main(){
   c+=C*vec3(.99,.713,.421)*(.16+.48*exp(-lamp*.59));
  }
  vec3 finalColor=mist(c,P);
+ #if defined(GROUND) || defined(ROCK) || defined(BREEZE)
+ // Mist collects above the water at sunrise, lifting into the side valleys.
+ float mistWeight=dusk*(1.-night)+.42*white;
+ if(mistWeight>.02){
+   float farFade=smoothstep(37.,230.,distance(cameraPosition,P));
+   float roll=noise2(P.xz*.014+vec2(time*.013,0.));
+   float bank=exp(-abs(P.y-(8.+26.*roll))*.044)*farFade;
+   vec3 tint=mix(vec3(.82,.74,.66),vec3(.58,.68,.76),white);
+   finalColor=mix(finalColor,tint*(1.-.78*night),bank*mistWeight*.53);
+ }
+ #endif
  if(white>.03){
   float streak=white*.34*smoothstep(30.,128.,length(P-cameraPosition))*exp(-abs(P.y-99.-33.*noise2(.016*P.xz+time*.023))*.043);
   finalColor=mix(finalColor,vec3(.72,.79,.817)*(1.-dusk*.25-night*.49),streak);
  }
  #ifdef DISTANT
  float horizon=smoothstep(528.,1100.,length(P.xz+vec2(0.,99.)));
- float cloud=(.18+.53*white)*exp(-abs(P.y-122.-33.*noise2(.009*P.xz+time*.007))*.019);
+ float cloud=(.32+.49*white)*exp(-abs(P.y-122.-53.*noise2(.009*P.xz+time*.007))*.034);
  vec3 airTint=mix(vec3(.683,.788,.815),vec3(.69,.492,.53),dusk);
- finalColor=mix(finalColor,airTint*(1.-night*vec3(.84,.68,.49)),.35*horizon+cloud);
+ float depthLayer=smoothstep(650.,1220.,length(P.xz+vec2(0.,99.)));
+ float ridge=smoothstep(94.,302.,P.y);
+ vec3 frost=mix(vec3(.58,.72,.84),vec3(1.,.72,.57),dusk);
+ finalColor=mix(c,finalColor,.66+.26*depthLayer);
+ finalColor+=frost*ridge*max(0.,dot(n,sun))*.11*(1.-white)*(1.-night);
+ finalColor=mix(finalColor,airTint*(1.-night*vec3(.84,.68,.49)),clamp(.24*horizon+cloud,0.,.9));
  #endif
  gl_FragColor=vec4(finalColor,1.);
 }`
@@ -264,6 +281,10 @@ void main(){
  cloud=mix(cloud,vec3(.893,.51,.51)*(.5+val*.66),dusk);
  veil=mask;
  col=mix(col,cloud,veil*.94);
+ // Break up the pearl edges and give the cloud base a cooler underside.
+ float silver=smoothstep(.38,.57,val)*(1.-mask)*pow(a,9.);
+ col+=vec3(.34,.24,.14)*silver;
+ col-=vec3(.078,.062,.032)*mask*(1.-smoothstep(.48,.78,val));
  float streak=fbm((p+2.)*vec2(.64,4.73));
  col+=.148*smoothstep(.532,.745,streak)*smoothstep(.08,.27,y)*(1.-dusk);
  }
@@ -271,6 +292,9 @@ void main(){
  float r=distance(rd,moonDir);
  if(night>0.){
  vec3 skyBlue=mix(vec3(.172,.249,.411),vec3(.012,.026,.097),1.-exp(-y*3.1));
+ vec3 galaxy=normalize(vec3(.56,-.44,.68));
+ float bulge=exp(-abs(dot(rd,galaxy)+.075*(fbm(rd.xy*8.)-.5))*10.);
+ skyBlue+=vec3(.107,.102,.164)*bulge*fbm(rd.xz*9.3)*smoothstep(.07,.46,y);
  vec2 st=rd.xz/(y+.75)*126.;
  vec2 id=floor(st);float j=hash(id);
  float rad=length(fract(st)-.2-.6*vec2(hash(id+9.),hash(id-5.)));
@@ -300,7 +324,19 @@ void main(){
 sky.frustumCulled = false
 sky.renderOrder = -15
 scene.add(sky)
-export function makeGround() {
+import { ranges } from './panorama.js'
+export function makeGround(panorama, exposure) {
+  const width = (N + 1) / 2
+  if (exposure.length !== width * width) throw Error('Nieaktualna mapa doliny')
+  function openSky(i, j) {
+    const k = (i >> 1) + (j >> 1) * width
+    const a = exposure[k],
+      b = i % 2 ? exposure[k + 1] : a
+    if (!(j % 2)) return (a + b) / 510
+    const c = exposure[k + width],
+      d = i % 2 ? exposure[k + width + 1] : c
+    return (a + b + c + d) / 1020
+  }
   const material = mat({ GROUND: 1 }),
     farMaterial = mat({ GROUND: 1, DISTANT: 1 }),
     rng = random(298)
@@ -324,7 +360,10 @@ export function makeGround() {
         .lerp(gold, clamp(0.19 + v * 0.93))
         .lerp(forest, clamp(0.1 - v * 0.9))
       c.lerp(dirt, ss(74, 114, y + v * 22) * 0.9).lerp(dirt, ss(1.85, -0.56, y + v * 0.52) * 0.84)
-      c.multiplyScalar(0.905 + 0.105 * noise(x * 0.085, z * 0.082) + 0.135 * rng()).toArray(cols, k * 3)
+      const exposureLight = 0.66 + 0.38 * openSky(i, j)
+      c.multiplyScalar(
+        exposureLight * (0.905 + 0.105 * noise(x * 0.085, z * 0.082) + 0.135 * rng())
+      ).toArray(cols, k * 3)
     }
   for (let z = 0; z < N - 1; z += 80)
     for (let x = 0; x < N - 1; x += 80) {
@@ -349,37 +388,7 @@ export function makeGround() {
       g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3))
       scene.add(new T.Mesh(g, material))
     }
-  // Three distant ranges surround the walkable valley.
-  for (let ring = 0; ring < 3; ring++) {
-    const pos = [],
-      col = [],
-      ind = [],
-      segs = 860
-    for (let i = 0; i <= segs; i++) {
-      let a = (i * Math.PI * 2) / segs,
-        u = Math.cos(a),
-        v = Math.sin(a)
-      const ridge = (f, h) => noise(u * f + 22 * ring, v * f + 112) * h
-      let top = 74 + ring * 88 + ridge(4, 109) + ridge(10, 52) + ridge(44, 13) + ridge(118, 7)
-      for (let j = 0; j <= 22; j++) {
-        let t = j / 22,
-          r = 396 + ring * 272 + t * (526 + ridge(15, 89)),
-          h =
-            mix(-31, top, t) +
-            noise(u * 28 + j * 0.15, v * 28 + j * 0.23) * 30 +
-            noise(u * 88, v * 88 + j * 0.54) * 9
-        pos.push(r * u, h, r * v - 99)
-        let k = i * 23 + j
-        c.setHex(h > top * 0.75 && top > 230 ? 0xffffff : 0x536e85)
-          .multiplyScalar(0.82 + rng() * 0.26)
-          .toArray(col, 3 * k)
-        if (i < segs && j < 22) ind.push(k, k + 1, k + 23, k + 23, k + 1, k + 24)
-      }
-    }
-    let g = geometry(pos, col, ind)
-    g.computeVertexNormals()
-    scene.add(new T.Mesh(g, farMaterial))
-  }
+  for (const geo of ranges(panorama)) scene.add(new T.Mesh(geo, farMaterial))
 }
 export function geometry(pos, col, ind) {
   let g = new T.BufferGeometry()

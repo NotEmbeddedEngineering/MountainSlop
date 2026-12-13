@@ -14,6 +14,7 @@ import {
 } from '../world/terrain.js'
 import { Batch } from '../render/batch.js'
 import { scene, camera, geometry, U, basic } from '../render/view.js'
+import { animalRig, pose } from './fauna.js'
 export const species = [
   {
     id: 'deer',
@@ -46,161 +47,19 @@ export const species = [
     hint: 'Blisko pomostu nad Żabim Stawkiem lub na polanie pod wieżą.',
   },
 ]
-const rng = random(129),
-  black = 0x211c1b,
-  cream = 0xf5ddb7,
-  white = 0xffeed9
+const rng = random(129)
 const beasts = [],
   birds = [],
   flies = []
 function critter(k, x, z, yaw, s) {
-  const bear = k === 1,
-    deer = k === 0,
-    cat = k === 2,
-    goat = k === 3,
-    fox = k === 4,
-    hoof = deer || goat
-  const fur = [0xcb7739, 0x68422c, 0xcf8947, 0x846448, 0xe36124][k],
-    shade = [0x944c26, 0x42291d, 0x965628, 0x453526, 0x552f21][k]
-  const H = [0.88, 0.89, 0.53, 0.78, 0.472][k],
-    L = [0.615, 0.94, 0.52, 0.56, 0.47][k],
-    W = [0.233, 0.49, 0.224, 0.247, 0.165][k]
+  const { skin, bones, model } = animalRig(k)
+  const { h: H, w: W, l: L } = model
   const root = new T.Group(),
-    spine = new T.Group(),
-    head = new T.Group(),
-    legs = [],
-    body = new Batch(),
-    m = new Batch()
+    spine = new T.Group()
   scene.add(root)
   root.add(spine)
-  spine.add(head)
+  spine.add(skin)
   root.scale.setScalar(s)
-  const belly = bear ? 0.56 : hoof ? 0.3 : 0.232
-  body.rock(0, H, 0, W, belly, L, fur)
-  body.rock(0, H + 0.05, -L * 0.61, W * 0.93, belly * 0.88, L * 0.53, fur)
-  body.rock(0, H + 0.05, L * 0.56, W * 1.03, belly * 0.99, L * 0.57, fur)
-  if (bear) {
-    body.rock(0, H + 0.29, L * 0.47, 0.483, 0.456, 0.542, fur)
-    body.rock(0, H - 0.1, L * 0.78, 0.47, 0.435, 0.489, shade)
-  } else {
-    body.rock(0, H - 0.115, 0, W * 0.855, belly * 0.72, L * 0.77, cat || fox ? cream : 0xe8b074)
-    body.rock(0, H + 0.025, -L * 0.998, W * 0.78, 0.195, 0.093, deer ? white : cream)
-  }
-  let tail = null
-  if (fox) {
-    let brush = new Batch()
-    brush.rock(0, -0.12, -0.304, 0.128, 0.145, 0.422, fur, -0.39)
-    brush.gem(0, -0.212, -0.641, 0.084, 0.093, 0.173, white, -0.16)
-    tail = brush.mesh(basic, spine)
-    tail.position.set(0, H + 0.072, -0.424)
-  }
-  if (cat) {
-    body.rock(0, H, -L * 1.15, 0.058, 0.086, 0.18, shade, -0.35)
-    body.gem(0, H - 0.057, -L * 1.424, 0.063, 0.071, 0.097, black)
-    for (let i = 0; i < 42; i++) {
-      let t = rng() * 1.53 - 0.76,
-        a = rng() * 1.95 - 0.52
-      body.gem(
-        (i % 2 ? -1 : 1) * W * Math.cos(a) * (0.97 - 0.14 * t * t),
-        H + 0.245 * Math.sin(a),
-        t * L,
-        0.024,
-        0.021 + rng() * 0.024,
-        0.039,
-        0x543329
-      )
-    }
-  }
-  if (hoof) body.gem(0, H + 0.18, -L * 1.063, 0.089, 0.129, 0.091, shade, -0.58)
-  head.position.set(0, H + 0.072, L * 0.66)
-  let Y = hoof ? 0.55 : bear ? 0.144 : 0.206,
-    Z = hoof ? 0.363 : bear ? 0.504 : 0.287,
-    R = bear ? 0.32 : cat ? 0.196 : 0.154
-  m.rock(
-    0,
-    Y * 0.48,
-    Z * 0.5,
-    W * 0.747,
-    W * 0.82,
-    Math.sqrt(Y * Y + Z * Z) * 0.718,
-    fur,
-    -Math.atan2(Y, Z)
-  )
-  if (hoof || fox)
-    m.gem(0, Y * 0.48 - 0.045, Z * 0.5 + 0.086, 0.112, 0.12, fox ? 0.191 : 0.34, cream, -0.8)
-  m.rock(0, Y, Z, R, R * 0.98, R * 1.1, fur)
-  let len = cat ? 0.11 : bear ? 0.276 : 0.212
-  m.rock(
-    0,
-    Y - R * 0.33,
-    Z + R * 0.8 + len * 0.34,
-    R * 0.717,
-    R * 0.589,
-    len * 0.94,
-    goat ? cream : bear ? 0xbb8660 : cat || fox ? white : 0xd9a475,
-    0.25
-  )
-  m.gem(0, Y - 0.42 * R, Z + R * 0.8 + len * 1.16, R * 0.47, R * 0.318, R * 0.382, black, 0.13)
-  for (let f of [-1, 1]) {
-    m.rock(f * R * 0.691, Y + R * 0.12, Z + R * 0.76, 0.032, 0.039, 0.037, black)
-    m.gem(f * R * 0.695, Y + R * 0.169, Z + R * 0.87, 0.009, 0.012, 0.012, white)
-    if (hoof) {
-      m.rock(f * 0.14, Y + 0.148, Z - 0.056, 0.072, 0.168, 0.061, shade, -0.52, 0, -0.55 * f)
-      m.gem(f * 0.145, Y + 0.157, Z - 0.008, 0.049, 0.119, 0.039, 0xd7b08e, -0.47, 0, -0.62 * f)
-      if (goat) {
-        m.beam([0.078 * f, Y + 0.087, Z], [0.095 * f, Y + 0.37, Z + 0.08], 0.039, black)
-        m.beam([0.095 * f, Y + 0.37, Z + 0.08], [0.116 * f, Y + 0.448, Z + 0.003], 0.031, black)
-        m.beam([0.116 * f, Y + 0.448, Z + 0.003], [0.124 * f, Y + 0.41, Z - 0.064], 0.023, black)
-        m.rock(0.12 * f, Y, Z + 0.08, 0.042, 0.063, 0.106, black, 0.21)
-      }
-    } else if (bear) {
-      m.rock(f * 0.218, Y + 0.269, Z - 0.068, 0.118, 0.125, 0.082, shade)
-      m.gem(f * 0.213, Y + 0.271, Z - 0.024, 0.074, 0.069, 0.061, 0xa47759)
-    } else {
-      m.gem(0.144 * f, Y - 0.061, Z + 0.084, 0.107, 0.136, 0.092, cream, 0, 0, 0.53 * f)
-      m.gem(0.135 * f, Y + 0.158, Z - 0.016, 0.079, 0.13, 0.068, shade, 0.21, 0, -0.35 * f)
-      if (!fox) m.gem(0.169 * f, Y + 0.297, Z - 0.009, 0.021, 0.12, 0.022, black, 0.16, 0, -0.17 * f)
-      m.gem(0.12 * f, Y + 0.089, Z + 0.116, 0.068, 0.025, 0.048, cream)
-    }
-    for (let rear of [-1, 1]) {
-      let thigh = new T.Group(),
-        shin = new T.Group(),
-        b = new Batch(),
-        c = new Batch(),
-        h = H * 0.49,
-        r = bear ? 0.157 : hoof ? 0.061 : 0.064
-      thigh.position.set(f * W * 0.58, H, L * rear * 0.61)
-      shin.position.set(0, -h, -rear * 0.053)
-      b.rock(
-        0,
-        -h * 0.445,
-        -rear * 0.035,
-        r * 1.41,
-        h * 0.77,
-        r * 1.65,
-        rear < 0 && !fox ? shade : fur,
-        0.18 * rear
-      )
-      b.beam([0, 0, 0], [0, -h, -rear * 0.05], r, fur, r, true)
-      c.beam([0, 0, 0], [0, -h, 0], r * 0.72, hoof || fox ? shade : fur, r * 0.75, true)
-      c.gem(
-        0,
-        -h,
-        0.028,
-        r * (hoof ? 1.06 : 1.28),
-        footHeight(hoof, r),
-        r * 1.68,
-        hoof || fox ? black : bear ? shade : cream
-      )
-      b.mesh(basic, thigh)
-      c.mesh(basic, shin)
-      spine.add(thigh)
-      thigh.add(shin)
-      legs.push({ thigh, shin, phase: rear * f })
-    }
-  }
-  body.mesh(basic, spine)
-  m.mesh(basic, head)
   root.userData.noShadow = true
   let g = new T.CircleGeometry(1, 14),
     o = new T.Mesh(
@@ -220,9 +79,8 @@ function critter(k, x, z, yaw, s) {
   let a = {
     root,
     spine,
-    head,
-    legs,
-    tail,
+    bones,
+    model,
     k,
     H,
     x,
@@ -238,9 +96,6 @@ function critter(k, x, z, yaw, s) {
     velocity: 0,
   }
   beasts.push(a)
-}
-function footHeight(hoof, r) {
-  return hoof ? 0.062 : r * 0.72
 }
 export function wildlife() {
   critter(0, 30, 93, -1.26, 1.14)
@@ -307,7 +162,7 @@ function canSee(a, d, player) {
 }
 export function animalStep(t, dt, p, scan, register, call) {
   for (let a of beasts) {
-    let { x, z, k, root, spine, legs, head } = a,
+    let { x, z, k, root, spine, model, bones } = a,
       d = hyp(p.x - x, p.z - z),
       fast = d < [6.6, 4.7, 6, 6, 6.1][k],
       home = hyp(x - a.x0, z - a.z0)
@@ -356,8 +211,9 @@ export function animalStep(t, dt, p, scan, register, call) {
       a.velocity = 0
     }
     let walk = clamp(a.velocity * 1.7)
-    a.phase += dt * (4.7 + a.velocity * 2.15)
-    if (a.tail) a.tail.rotation.y = 0.36 * Math.sin(a.phase * 0.63) + 0.14 * Math.cos(t * 2.7)
+    const rush = clamp((a.velocity - 0.8) / 3)
+    const stride = clamp(a.velocity / (1.59 * a.H), 0.15, 1.67)
+    a.phase += dt * (1.1 + 6.28 * stride)
     root.position.set(a.x, height(a.x, a.z) + 0.024, a.z)
     root.rotation.y = a.yaw
     let grade = height(a.x + u * 0.44, a.z + v * 0.44) - height(a.x - u * 0.44, a.z - v * 0.44)
@@ -366,23 +222,20 @@ export function animalStep(t, dt, p, scan, register, call) {
     spine.rotation.z = clamp(Math.atan2(side, 0.78) * 0.42, -0.42, 0.42)
     spine.position.y = walk * 0.053 * Math.abs(Math.sin(a.phase)) + 0.009 * Math.sin(t * 2 + a.x)
     let look = clamp((17 - d) * 0.09)
-    head.rotation.x =
+    const nod =
       (1 - walk) *
         (1 - look) *
         ss(0.13, 0.74, Math.sin(t * 0.84 + a.z0)) *
         (k === 0 || k === 3 ? 1.69 : 0.56) +
       0.08 * Math.sin(a.phase)
     let angle = Math.atan2(p.x - a.x, p.z - a.z) - a.yaw
-    head.rotation.y =
+    const turn =
       clamp(Math.atan2(Math.sin(angle), Math.cos(angle)), -0.8, 0.8) * look +
       0.16 * Math.sin(t * 0.77 + a.x0)
-    for (let leg of legs) {
-      let phase = Math.sin(a.phase) * leg.phase,
-        rot = phase * 0.55 * walk
-      leg.thigh.rotation.x = rot
-      leg.shin.rotation.x = Math.max(0, Math.cos(a.phase) * leg.phase) * 0.64 * walk
-      // Fit the supporting foot to the ground beneath its hip.
-      let local = leg.thigh.position
+    pose(a, t + z * 0.13, walk, rush, nod, turn)
+    for (const j of model.legs) {
+      const [, , x0, , z0] = model.bones[j]
+      const local = { x: x0, z: z0 }
       let X = a.x + a.s * (v * local.x + u * local.z),
         Z = a.z + a.s * (-u * local.x + v * local.z)
       let dy =
@@ -390,7 +243,7 @@ export function animalStep(t, dt, p, scan, register, call) {
         Math.sin(spine.rotation.x) * local.z -
         Math.sin(spine.rotation.z) * local.x
       let stretch = clamp(1 - dy / a.H, 0.64, 1.42)
-      leg.thigh.scale.y = stretch
+      bones[j].scale.y = stretch
     }
   }
   for (let i = 0; i < birds.length; i++) {

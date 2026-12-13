@@ -18,7 +18,8 @@ Otwórz plik [**index.html**](index.html) w aktualnym Chrome lub Edge z dostępn
 | G | Zmień trasę między schroniskiem, wodospadem, Kamiennymi Wrotami i kierunkiem na szczyt. W jaskini zmień cel kompasu |
 | M | Otwórz mapę. Kliknij szlak w panelu, wybierz nazwane miejsce albo postaw własny punkt |
 | N | Włącz noc lub przywróć poprzedni tryb światła |
-| L | Włącz lub wyłącz latarkę |
+| L | Wyjmij i włącz latarkę albo ją schowaj |
+| B | Wyjmij lub schowaj lornetkę bez zbliżania obrazu |
 | Kółko myszy albo − i + | Zmień powiększenie aktywnej lornetki od 2× do 12× |
 | Przytrzymaj Q lub prawy przycisk myszy | Zbliż widok przez lornetkę |
 | C | Zrób zdjęcie bez interfejsu |
@@ -27,6 +28,8 @@ Otwórz plik [**index.html**](index.html) w aktualnym Chrome lub Edge z dostępn
 | H | Ukryj lub pokaż interfejs |
 | F | Przełącz tryb pełnoekranowy |
 | Esc lub P | Wstrzymaj grę i zwolnij mysz |
+
+Przytrzymanie **Q** lub prawego przycisku myszy podnosi lornetkę do oczu również wtedy, gdy jest schowana. Podczas wspinaczki i pływania postać zwalnia ręce. Jeżeli latarka była włączona, nadal oświetla drogę. Na zdjęciach wykonanych klawiszem **C** nie widać dłoni ani sprzętu.
 
 Na ekranie dotykowym lewy drążek steruje ruchem. Przeciągnij palcem po prawej stronie, żeby się rozejrzeć. Trzymaj strzałkę, żeby biec albo się wspinać. Przy schodach strzałka włącza prowadzenie. Zbliżenie lornetki regulujesz przyciskami − i +.
 
@@ -53,6 +56,14 @@ Na północnym wschodzie znajdziesz ślepą odnogę z torami. Dwie drogi na zach
 | ![Wózek w bocznym korytarzu](media/sztolnia.jpg) | ![Kręgi na wodzie w komorze kryształów](media/szafirowy-staw.jpg) | ![Ognisko i namiot nocą](media/biwak.jpg) |
 
 Przy biwaku warto zostać do nocy. Ognisko oświetla płótno namiotu, a w deszczu obok trzasku drewna słychać syk kropel. W podziemiach nasłuchuj echa i kapania ze sklepienia.
+
+[Lornetka na polanie](media/lornetka.jpg) · [Latarka w grocie](media/latarka.jpg)
+
+## Z polany do schroniska
+
+| Świt nad doliną | Spotkanie na szlaku | Schronisko pod Limbą |
+| --- | --- | --- |
+| ![Poranne mgły nad stawem](media/swit.jpg) | ![Niedźwiedź nad brzegiem jeziora](media/niedzwiedz.jpg) | ![Drewniany ganek i szyld schroniska](media/schronisko.jpg) |
 
 ## Zapisy i zdjęcia
 
@@ -103,10 +114,27 @@ npm run build
 npm run check
 ```
 
-Przebieg korytarzy, rozstaw lamp i położenie kryształów można zmieniać w `src/world/cave.js`. Na podstawie tych danych gra tworzy sklepienie, podłoże, kolizje i mapę. Materiały skał, ścieżek, ściółki i śniegu powstają w `src/render/surfaces.js`.
+Przebieg korytarzy, rozstaw lamp i położenie kryształów można zmieniać w `src/world/cave.js`. Z tych danych korzystają mapa, kolizje oraz generator podłoża i sklepienia. Po zmianie przebiegu jaskini lub terenu uruchom także `art/dolina.py` przed budowaniem gry. Materiały skał, ścieżek, ściółki i śniegu powstają w `src/render/surfaces.js`.
 
 [Woda.blend](art/Woda.blend) zawiera trzy stawy, oba cieki i 21 warstw Siklawy. Blender tworzy siatki z profili terenu pobieranych przez `art/water-profile.mjs`. Punktowy atrybut `flow` przechowuje położenie w przekroju, czas przepływu lub fazę spadania oraz numer warstwy. Gra animuje te siatki i dodaje odbicia, pianę i rozbryzgi. Widok w Blenderze pokazuje geometrię w spoczynku.
 
 Polecenie `blender --background --python art/woda.py` wymaga Node.js w PATH i zastępuje plik Blendera oraz siatki `valley.mesh`, `siklawa.mesh` i `sapphire.mesh`. Potem wykonaj `npm run build` i `npm run check`.
+
+### Pozostałe źródła modeli
+
+Każdy generator uruchom z katalogu projektu w osobnym procesie Blendera 4.3. Użyj na przykład `blender --background --python art/fauna.py`. Generator odtwarza scenę i pliki gry, więc ręczne poprawki modelu zachowaj w osobnej kopii. Po zakończeniu eksportu wykonaj `npm run build` i `npm run check`. Do samego uruchomienia gry wystarczy `index.html`.
+
+| Scena | Generator | Zawartość |
+| --- | --- | --- |
+| [Fauna](art/Fauna.blend) | `art/fauna.py` | Sarna, niedźwiedź, ryś, kozica i lis. Każdy ma 22 kości i cykl chodu w klatkach 1–32. W grze dochodzą ruchy uszu, głowy i ogona oraz dopasowanie nóg do zbocza. |
+| [Las](art/Las.blend) | `art/las.py` | Świerk, jodła, limba i modrzew w trzech poziomach szczegółowości, kwiaty, paproć, borówka, muchomory i wiatrołom. |
+| [Schronisko i mosty](art/Dom.blend) | `art/dom.py` | Budynek, wyposażenie jadalni, dolna kładka i górny most. |
+| [Biwak](art/Biwak.blend) | `art/biwak.py` | Tropik, stelaż, śpiwór, plecak, latarenka, kamienie paleniska i żar. Animację ognia i dymu obsługuje gra. |
+| [Sprzęt](art/Sprzet.blend) | `art/sprzet.py` | Latarka, lornetka i rękawice. Ruch dłoni i palców w widoku gracza jest sterowany przez `src/scene/gear.js`. |
+| [Skały](art/Skaly.blend) | `art/skaly.py` | Kamienne Wrota, wyloty jaskini, granitowe turnie, głaz oraz wapienne żebra korytarzy. |
+| [Dolina](art/Dolina.blend) | `art/dolina.py` | Siatka korytarzy oraz model do obliczania zacienienia terenu. Włącz widoczność obiektu „Dolina” w Blenderze, aby zobaczyć powierzchnię. Wymaga Node.js w PATH. |
+| [Panorama](art/Panorama.blend) | `art/panorama.py` | Trzy pasma w tle doliny. |
+
+`art/sculpt.py` zawiera wspólne narzędzia modelowania i eksportu. `art/dolina-profile.mjs` pobiera profile z symulacji gry. W grze wysokość szlaków nadal wyznacza `src/world/terrain.js`. Plik `src/scene/dolina.mesh` przechowuje zacienienie terenu, a `src/scene/podziemia.mesh` pełną siatkę korytarzy. Materiały, wiatr, mgła, oświetlenie i ruch wody są obliczane podczas gry.
 
 Gra korzysta z Three.js (MIT), Alegreya i Manrope (SIL Open Font License). Pełne licencje znajdują się w elemencie `template#licencje` gotowego HTML. Gra działa lokalnie i nie wysyła danych do sieci.
