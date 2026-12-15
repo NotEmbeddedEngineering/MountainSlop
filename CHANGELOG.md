@@ -7,6 +7,7 @@ Istotne zmiany w Cichej Grani zapisujemy zgodnie z [Keep a Changelog](https://ke
 ### Dodano
 
 - Aplikację desktopową z osobnym profilem zapisu i obsługą pełnego ekranu przez F11. Dostępne formaty paczek to NSIS, portable, AppImage i DMG.
+- Publikację paczek Windows, Linux i macOS w GitHub Releases z tagu `vX.Y.Z` lub po ręcznym uruchomieniu workflow.
 - Szarże niedźwiedzi i patrol Smoka Wawelskiego w Podziemiach Wrót. Smok ma własny model z Blendera, zionie ogniem i trafia do dziennika obserwacji.
 - Pasek HP z ostrzeżeniami, odgłosy ataków, regenerację i powrót do ostatniego miejsca odpoczynku po utracie zdrowia.
 - Lokalny podgląd gry uruchamiany przez `npm run dev`. Zmiany źródeł i modeli są kompilowane w pamięci.

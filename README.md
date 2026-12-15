@@ -128,6 +128,8 @@ Podgląd pozostawia główny `index.html` bez zmian. Przed zatwierdzeniem zmian 
 
 Aby włączyć publikację, w ustawieniach repozytorium na GitHubie wybierz **Settings → Pages → Build and deployment → Source → GitHub Actions**. Po udanym CI dla najnowszego commita wysłanego na `main` [workflow Pages](.github/workflows/pages.yml) publikuje wyłącznie sprawdzony `index.html`. Pull requesty nie uruchamiają wdrożenia. Adres strony znajdziesz w środowisku `github-pages`.
 
+[Workflow Release](.github/workflows/release.yml) tworzy paczki desktopowe i dołącza je do wydania na GitHubie po wysłaniu tagu `vX.Y.Z` albo po ręcznym uruchomieniu dla istniejącego tagu. Szczegóły opisuje [procedura wydań](docs/desktop.md#wydania-na-githubie).
+
 Historię zmian znajdziesz w [CHANGELOG.md](CHANGELOG.md).
 
 ## Struktura projektu

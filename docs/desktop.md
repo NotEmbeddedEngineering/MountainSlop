@@ -4,12 +4,12 @@ Gra działa offline. Wersja desktopowa otwiera tę samą dolinę co [plik przegl
 
 ## Uruchomienie
 
-| System | Paczka | Sposób uruchomienia |
+| System | Przykładowa nazwa paczki | Sposób uruchomienia |
 | --- | --- | --- |
-| Windows | `Cicha-Gran-…-portable.exe` | Uruchom plik bez instalacji. |
-| Windows | `Cicha-Gran-….exe` | Uruchom instalator NSIS, potem otwórz grę z menu Start. |
-| Linux | `Cicha-Gran-….AppImage` | Włącz prawo do wykonywania pliku we właściwościach i uruchom go. System musi obsługiwać AppImage. |
-| macOS | `Cicha-Gran-….dmg` | Otwórz obraz, przenieś aplikację do folderu Aplikacje i uruchom ją stamtąd. |
+| Windows | `Cicha-Gran-1.0.0-x64-portable.exe` | Uruchom plik bez instalacji. |
+| Windows | `Cicha-Gran-1.0.0-x64.exe` | Uruchom instalator NSIS, potem otwórz grę z menu Start. |
+| Linux | `Cicha-Gran-1.0.0-x64.AppImage` | Włącz prawo do wykonywania pliku we właściwościach i uruchom go. System musi obsługiwać AppImage. |
+| macOS | `Cicha-Gran-1.0.0-arm64.dmg` | Otwórz obraz, przenieś aplikację do folderu Aplikacje i uruchom ją stamtąd. |
 
 Nazwa paczki zawiera wersję i architekturę procesora. Wybierz plik odpowiedni dla swojego komputera. **Paczki nie mają podpisu wydawcy ani notaryzacji Apple.** Windows SmartScreen może ostrzec o nierozpoznanym wydawcy, a Gatekeeper w macOS może zablokować uruchomienie. Przed uruchomieniem sprawdź źródło pliku. Zobacz [opis podpisywania w dokumentacji Electrona](https://www.electronjs.org/docs/latest/tutorial/code-signing).
 
@@ -46,11 +46,21 @@ npm run desktop:dist
 
 Uruchom polecenie na docelowym systemie. [electron-builder](https://www.electron.build/) zapisze paczki w `desktop/dist/`. Na Windows powstaną oba warianty. Pierwsza instalacja zależności, uruchomienie i pakowanie mogą wymagać pobrania narzędzi z sieci. Budowanie lokalne pozostawia paczki na dysku bez publikacji.
 
+## Wydania na GitHubie
+
+[Workflow Release](../.github/workflows/release.yml) uruchamia się po wysłaniu tagu w formacie `vX.Y.Z`, na przykład `v1.0.0`. Można go też uruchomić ręcznie w **Actions → Release → Run workflow**, podając w polu `tag` istniejący tag w tym formacie. Oba warianty publikują [GitHub Release](https://github.com/NotEmbeddedEngineering/MountainSlop/releases). Do lokalnego testu bez publikacji służy `npm run desktop:dist`.
+
+1. Workflow ustala commit wskazany przez tag i uruchamia dla niego `npm ci` oraz `npm run check`.
+2. Windows, Ubuntu i macOS pakują ten sam commit. Numer wersji paczki pochodzi z tagu bez początkowego „v”. Zmiana wersji zachodzi wyłącznie w kopii roboczej na maszynie budującej.
+3. Po zbudowaniu wszystkich paczek osobne zadanie sprawdza ponownie położenie tagu i obecność kompletu czterech plików. Tylko to zadanie może utworzyć wydanie. Jeśli tag się zmienił, brakuje paczki lub wydanie już istnieje, workflow zakończy się błędem.
+
+Wysyłanie zmian na `main` bez tagu pozostaje ścieżką publikacji przeglądarkowej przez Pages.
+
 ## Dlaczego Electron
 
-Gra korzysta z WebGL 2, przejmowania kursora i pełnego ekranu. Sprawdzamy ją w przeglądarkach opartych na Chromium. Electron dołącza własny Chromium do wydania na każdy system. Dzięki temu możemy sprawdzać tę samą wersję silnika na trzech platformach. Tauri korzysta z systemowych komponentów WebView, w tym WebKit na macOS, co wymagałoby dodatkowych testów zgodności. Kosztem wyboru Electrona jest większa paczka.
+Gra korzysta z WebGL 2, przejmowania kursora i pełnego ekranu. Sprawdzamy ją w przeglądarkach opartych na Chromium. Electron dołącza własny Chromium do wydania na każdy system. Dzięki temu możemy sprawdzać tę samą wersję silnika na trzech platformach. Tauri korzysta z [systemowych komponentów WebView](https://v2.tauri.app/reference/webview-versions/), w tym WebKit na macOS, co wymagałoby dodatkowych testów zgodności. Kosztem wyboru Electrona jest większa paczka.
 
-Osobny [pakiet desktopowy](../desktop/package.json) zawiera zależności Electrona i konfigurację pakowania. [Proces główny](../desktop/main.cjs) otwiera przez `loadFile` plik z katalogu projektu albo jego kopię w zasobach aplikacji. Okno działa z włączoną izolacją kontekstu i piaskownicą oraz wyłączonym dostępem strony do Node.js. Nie ma skryptu preload. Proces blokuje nawigację, dodatkowe okna i żądania zewnętrzne. Gra może ładować własny dokument oraz dane wbudowane w plik.
+Osobny [pakiet desktopowy](../desktop/package.json) zawiera zależności Electrona i konfigurację pakowania. Pole `overrides` ustala poprawione wersje `tar` i `minimatch` dla narzędzi budujących paczki. Po aktualizacji electron-buildera sprawdź, czy te wpisy są nadal potrzebne. [Proces główny](../desktop/main.cjs) otwiera przez `loadFile` plik z katalogu projektu albo jego kopię w zasobach aplikacji. Okno działa z włączoną izolacją kontekstu i piaskownicą oraz wyłączonym dostępem strony do Node.js. Nie ma skryptu preload. Proces blokuje nawigację, dodatkowe okna i żądania zewnętrzne. Gra może ładować własny dokument oraz dane wbudowane w plik.
 
 ## Sprawdzenie gotowej paczki
 
