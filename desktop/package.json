@@ -1,0 +1,49 @@
+{
+  "name": "cicha-gran-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cicha Grań – górska wędrówka 3D",
+  "author": "NotEmbeddedEngineering",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.notembeddedengineering.cichagran",
+    "productName": "Cicha Grań",
+    "files": [
+      "main.cjs"
+    ],
+    "extraResources": [
+      {
+        "from": "../index.html",
+        "to": "index.html"
+      }
+    ],
+    "artifactName": "Cicha-Gran-${version}-${arch}.${ext}",
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "signExecutable": false
+    },
+    "portable": {
+      "artifactName": "Cicha-Gran-${version}-${arch}-portable.${ext}"
+    },
+    "mac": {
+      "target": "dmg",
+      "identity": null,
+      "category": "public.app-category.games"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Game"
+    }
+  }
+}

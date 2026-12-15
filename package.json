@@ -6,6 +6,8 @@
   "scripts": {
     "build": "node tools/build.cjs",
     "dev": "node tools/dev.cjs",
+    "desktop": "npm --prefix desktop start",
+    "desktop:dist": "npm --prefix desktop run dist",
     "test": "node tests/routecheck.cjs",
     "check": "npm test && node tools/build.cjs --check"
   },

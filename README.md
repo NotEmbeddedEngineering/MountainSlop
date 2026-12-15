@@ -6,6 +6,8 @@ Pierwszoosobowa gra 3D o przejściu od Modrego Stawu na Wielką Turnię (2148 m 
 
 Otwórz plik [**index.html**](index.html) w aktualnym Chrome lub Edge z dostępnym WebGL 2. Gotowa gra działa offline. Uruchomienie nie wymaga Node.js ani serwera. Po kliknięciu „Wyrusz na szlak” gra przejmuje wskaźnik myszy i włącza dźwięk. Jeżeli przeglądarka nie przejmie wskaźnika, przeciągnij widok myszą albo użyj strzałek. Na słabszym sprzęcie wybierz Ustawienia → Grafika → Oszczędna.
 
+Gra ma też [wersję desktopową](docs/desktop.md) na Windows, Linux i macOS. W aplikacji pełny ekran można przełączać również klawiszem F11. Zapisy aplikacji i przeglądarki są oddzielne.
+
 ## Wędrówka
 
 | Sterowanie | Działanie |
@@ -95,6 +97,17 @@ npm run check
 
 Polecenie `npm run build` generuje jeden plik `index.html` z kodem, stylami, modelami, krojami pisma i licencjami. Edytuj źródła, ponieważ kolejne budowanie zastąpi ręczne zmiany w HTML. Po zmianach wpływających na grę dołącz odświeżony `index.html` do tego samego commita co źródła.
 
+### Aplikacja desktopowa
+
+Do pracy z Electronem użyj Node.js 22.12.0 lub nowszej wersji z linii 22. Po zbudowaniu gry zainstaluj osobne zależności aplikacji.
+
+```sh
+npm --prefix desktop ci
+npm run desktop
+```
+
+Polecenie `npm run desktop:dist` pakuje aktualny `index.html` do `desktop/dist/` na bieżącym systemie. [Instrukcja desktopowa](docs/desktop.md) opisuje obsługiwane formaty, zapisy i testowanie sterowania.
+
 ### Tryb deweloperski
 
 Po zainstalowaniu zależności uruchom serwer podglądu w katalogu projektu.
@@ -119,6 +132,7 @@ Historię zmian znajdziesz w [CHANGELOG.md](CHANGELOG.md).
 
 ## Struktura projektu
 
+- `desktop/` zawiera proces główny Electrona i konfigurację tworzenia paczek.
 - `src/main.js` łączy scenę, sterowanie, menu i pętlę gry.
 - `src/world/` zawiera teren, profile szlaków, bieg rzeki, zegar nieba oraz geometrię wieży i korytarzy jaskini. Jednostką jest metr. Północ biegnie wzdłuż ujemnej osi Z.
 - `src/play/` odpowiada za ruch, kompas, dźwięk i zapis.
