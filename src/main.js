@@ -19,7 +19,7 @@ import towerData from './scene/bukowiec.mesh'
 import { lookout } from './scene/tower.js'
 import { landmarks, animateHut } from './scene/landmarks.js'
 import { species, wildlife, animalStep, motes, resetBears } from './scene/wildlife.js'
-import { health, updateHealth } from './play/encounters.js'
+import { bearName, health, updateHealth } from './play/encounters.js'
 import { dragon, dragonStep } from './play/dragon.js'
 import { makeDragon, dragonFrame, dragonInView } from './scene/dragon.js'
 import { feetAt, eyeHeight, simulate, walker, solids, restHere, region } from './play/hike.js'
@@ -482,7 +482,9 @@ function panel(m, defeatedBy) {
       '<p>Wspinaj się, trzymając kierunek i ' +
       (tap ? 'strzałkę' : 'spację') +
       '. Przy łańcuchach zużywasz mniej sił. Zatrzymaj się, aby odzyskać siły. W głębokiej wodzie płyniesz automatycznie. Jeśli kursor jest widoczny, przeciągnij widok myszą lub kliknij w grę.</p>' +
-      '<p>Kiedy niedźwiedź ryknie, uskocz w bok. Gdy smok nabiera powietrza, schowaj się za zakrętem. Zdrowie wraca po chwili spokoju lub po odpoczynku przy schronisku lub na biwaku.</p>' +
+      '<p>Kiedy ' +
+      bearName +
+      ' ryknie, uskocz w bok. Gdy smok nabiera powietrza, schowaj się za zakrętem. Zdrowie wraca po chwili spokoju lub po odpoczynku przy schronisku lub na biwaku.</p>' +
       btn('back', 'Rozumiem', 'main')
   } else if (m === 'pause') {
     source = 'play'
@@ -507,7 +509,7 @@ function panel(m, defeatedBy) {
       '<p>' +
       (defeatedBy === 'Smok Wawelski'
         ? 'Dosięgnął Cię ogień smoka. Gdy rozbłyśnie jego paszcza, zejdź z linii ognia lub skryj się za zakrętem.'
-        : 'Dopadł Cię niedźwiedź. Po ryku odskocz w bok, zanim rozpędzi się na dobre.') +
+        : `Dopadł Cię ${bearName}. Po ryku odskocz w bok, zanim rozpędzi się na dobre.`) +
       '</p><p>Odzyskujesz pełne zdrowie. Wszystkie odkrycia i zdjęcia zostają w dzienniku.</p>' +
       btn('resume', p.checkpoint ? 'Wróć do miejsca odpoczynku' : 'Wróć na polanę', 'main')
   } else if (m === 'win') {

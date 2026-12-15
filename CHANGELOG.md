@@ -14,6 +14,7 @@ Istotne zmiany w Cichej Grani zapisujemy zgodnie z [Keep a Changelog](https://ke
 
 ### Zmieniono
 
+- W dzienniku, powiadomieniach i podczas wszystkich ataków niedźwiedź nosi tę samą nazwę „Kokainowy miś”.
 - Niedźwiedzie mogą spokojnie obserwować gracza, raz zaszarżować albo ruszyć w pościg z serią szarż. Bieg zwiększa ryzyko pościgu. Podczas ryku niedźwiedź otwiera pysk.
 - Nurt potoku zależy od szerokości koryta, spadku i odległości od brzegu. Znosi gracza i kręgi na wodzie.
 - Rozszerzono reguły ignorowania lokalnych katalogów edytorów oraz plików roboczych aplikacji desktopowej.

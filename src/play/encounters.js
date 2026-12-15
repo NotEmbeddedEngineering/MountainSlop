@@ -1,6 +1,8 @@
 import { clamp, height, hyp, mix, slope, water } from '../world/terrain.js'
 import { blocked } from './hike.js'
 
+export const bearName = 'Kokainowy miś'
+
 // Only HP belongs in a save. Animation timers and threats belong to the live encounter.
 export function health() {
   return { quiet: 0, flash: 0, warning: '', source: '' }
@@ -185,7 +187,7 @@ export function bearStep(a, p, dt, sound, roll = Math.random) {
     a.action === 'rest'
       ? null
       : {
-          name: a.rage ? 'Kokainowy miś' : 'Niedźwiedź',
+          name: bearName,
           warning: 'Uskocz w bok',
           x: a.x,
           z: a.z,

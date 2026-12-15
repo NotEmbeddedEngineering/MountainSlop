@@ -15,7 +15,7 @@ import {
 import { Batch } from '../render/batch.js'
 import { scene, camera, geometry, U, basic } from '../render/view.js'
 import { animalRig, pose } from './fauna.js'
-import { bearGround, bearStep } from '../play/encounters.js'
+import { bearGround, bearName, bearStep } from '../play/encounters.js'
 export const species = [
   {
     id: 'deer',
@@ -25,7 +25,7 @@ export const species = [
   },
   {
     id: 'bear',
-    name: 'Niedźwiedź brunatny',
+    name: bearName,
     desc: 'Wysoki garb poruszał się powoli ponad trawami. Z tej odległości słychać było niskie pomruki.',
     hint: 'Na zachodnim brzegu stawu i nad potokiem. Obserwuj z daleka przez lornetkę.',
   },

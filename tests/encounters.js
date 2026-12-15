@@ -26,7 +26,7 @@ function encounter(step, enemy, p, rate, dodge) {
     }
     const attack = step(enemy, p, 1 / rate, sound, () => 0.42)
     updateHealth(p, state, 1 / rate, attack, sound)
-    if (!i && step === bearStep) assert.equal(state.source, 'Niedźwiedź')
+    if (!i && step === bearStep) assert.equal(state.source, 'Kokainowy miś')
     if (!i) assert.ok(state.warning && p.hp === 100, 'Brakuje ostrzeżenia przed atakiem')
   }
   assert.equal(events.filter((x) => x === 'hit').length, dodge ? 0 : 1)
